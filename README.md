@@ -2,7 +2,7 @@
 
 A **multi-institution financial-services technology platform** (India-first starting point) built around domain-driven microservices, a bidirectional partner/API integration platform, event-driven processing, and independent service data ownership.
 
-> **Current Phase:** `P00`–`P01` complete; `P02`–`P04` design/IA/token baselines locked (`PDR-028`, live Figma & trademark check `PENDING`); **`P05` repo scaffold, Compose profiles, CI & synthetic seeders complete** (container boot `PENDING` host repairs: Java 25 LTS & Docker Desktop)  
+> **Current Phase:** `P00`–`P05` doc/scaffold baselines complete; **`P06` security/identity/tenant specs, OpenAPI contract & Keycloak realm complete** *(container/runtime implementation `PENDING` host repairs: Java 25 LTS & Docker Desktop)*  
 > **Operating Mode Baseline:** `SIMULATED` (zero-cash local development using synthetic data only — **no real PII, live funds, or product application code exists yet**)  
 > **Human Application Roles:** `CUSTOMER` and `SUPER_ADMIN` only (`PDR-004`). Partner/institutional API consumers use scoped machine identities.
 
@@ -62,22 +62,29 @@ The `P00` governance baseline and `P01` discovery baseline are complete under `d
 - [SCREEN_STATE_INVENTORY.md](docs/06-design/SCREEN_STATE_INVENTORY.md) — Complete state-variant matrix (loading/empty/error/offline/pending/`UNKNOWN`/success/disabled/denied) + data-source & outcome rules
 - [USABILITY_TESTS.md](docs/08-research/USABILITY_TESTS.md) — 7 task scripts & capture template *(0 sessions run yet — `PENDING`)*
 
-### Completed (`P05` — Repository, Architecture Context & Delivery Baseline)
+### Completed (`P05`–`P06` — Architecture, Security, Identity & Delivery Baseline)
 - [SYSTEM_CONTEXT.md](docs/03-architecture/SYSTEM_CONTEXT.md) — High-level Mermaid system context, 29-schema DB ownership, gateway/outbox/adapter/multi-tenancy principles
+- [DOMAIN_CONTEXT_MAP.md](docs/03-architecture/DOMAIN_CONTEXT_MAP.md) — DDD bounded-context relationships, ACL, published language, CQRS projections
+- [DATA_OWNERSHIP_MATRIX.md](docs/03-architecture/DATA_OWNERSHIP_MATRIX.md) — Single-writer ownership table across all 29 PostgreSQL schemas vs. external institutional authorities
+- [MULTI_TENANCY_DESIGN.md](docs/03-architecture/MULTI_TENANCY_DESIGN.md) — 8-layer tenant isolation (edge, token, service/RLS, Valkey, RabbitMQ, object storage, secrets, enterprise deployment)
+- [SECURITY_BASELINE.md](docs/05-security/SECURITY_BASELINE.md) — OIDC+PKCE/FAPI 2.0, 2-role + machine-identity policy, step-up auth, T5 redaction, SSRF & webhook safety
+- [THREAT_MODEL.md](docs/05-security/THREAT_MODEL.md) — OWASP API Security Top 10 mapping + webhook/dual-control/PCI/PII threats
+- [SECRETS_AND_KEY_MANAGEMENT.md](docs/05-security/SECRETS_AND_KEY_MANAGEMENT.md) — Vault-ref metadata, env isolation, expiry alerts, dual-control rotation
+- [AUDIT_AND_DUAL_CONTROL.md](docs/05-security/AUDIT_AND_DUAL_CONTROL.md) — Immutable append-only audit schema & 7 dual-control actions (`approver_id != initiator_id`)
 - [LOCAL_DEVELOPMENT_GUIDE.md](docs/07-delivery/LOCAL_DEVELOPMENT_GUIDE.md) — Host repair commands (`openjdk@25`, `docker-desktop`, `node@24`), 16 GiB RAM Compose profiles, quickstart
 - [DEFINITION_OF_DONE.md](docs/07-delivery/DEFINITION_OF_DONE.md) — Service activation checklist linking `G1`–`G8` and 20-point DoD
 - [SERVICE_READINESS_CHECKLIST.md](docs/07-delivery/SERVICE_READINESS_CHECKLIST.md) — Pre-`P24`/`P25` readiness matrix across contract, security, finance, resilience, observability, ops, compliance
-- Repository scaffold: [apps/](apps/README.md), [services/](services/README.md), [contracts/](contracts/README.md), `platform/docker-compose.yml`, `platform/postgres/init/01-schemas.sql`, `platform/gateway/apisix.yaml`, `platform/observability/*`, `platform/local-simulators/seed.py`, `scripts/dev.sh`, `.github/workflows/ci.yml`, `.env.example`
+- Repository scaffold & `P06` artefacts: [apps/](apps/README.md), [services/](services/README.md), [contracts/](contracts/README.md), `contracts/openapi/identity-access-v1.yaml`, `platform/keycloak/realm-finplatform-simulated.json`, `platform/docker-compose.yml`, `platform/postgres/init/01-schemas.sql`, `platform/gateway/apisix.yaml`, `platform/observability/*`, `platform/local-simulators/seed.py`, `scripts/dev.sh`, `.github/workflows/ci.yml`, `.env.example`
 
-### Planned Documentation Directories (`P06`–`P25`)
+### Planned Documentation Directories (`P07`–`P25`)
 ```text
 /docs
   /00-governance   # P00 + THIRD_PARTY_LICENSE_REGISTER.md complete
   /01-product      # P01 complete (all 6 docs present)
   /02-regulatory   # P01 complete (legal sign-off pending G7 in P25)
-  /03-architecture # P05 SYSTEM_CONTEXT.md complete (+ DDD/API/event/state/resilience in P06–P09)
+  /03-architecture # P05–P06 core complete (+ API/event/state/resilience in P07–P09)
   /04-integrations # Provider onboarding, API catalogue, adapters, canonical models, webhooks, sync, contract tests (P07–P10)
-  /05-security     # Threat model, security baseline, secrets/keys, audit & dual control (P06)
+  /05-security     # P06 complete (all 4 docs present; pen-test pending P24)
   /06-design       # P02–P04 docs & tokens complete (live Figma & final logo SVG pending OQ-001)
   /07-delivery     # P05 guides/checklists complete (+ roadmap/test/runbooks in P24–P25)
   /08-research     # P01 & P04 test plan complete (live findings pending)

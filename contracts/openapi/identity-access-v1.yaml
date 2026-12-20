@@ -1,0 +1,176 @@
+openapi: 3.1.0
+info:
+  title: Identity, Access, Consent & Tenant Context API (P06 Baseline)
+  version: 1.0.0
+  description: |
+    Draft contract for P06 (SIMULATED mode). Human roles are strictly CUSTOMER and SUPER_ADMIN (PDR-004).
+    Partner API consumers use separate scoped machine identities.
+    Note: OpenAPI 3.1.0 used for broad tool compatibility; upgrade to 3.2.1 once linter/generator support is confirmed (PDR-010).
+servers:
+  - url: http://localhost:9080
+    description: Local APISIX Gateway (SIMULATED)
+security:
+  - oidcBearer: []
+paths:
+  /v1/auth/me:
+    get:
+      summary: Resolve authenticated identity, role, tenant context & scopes
+      operationId: getCurrentIdentity
+      responses:
+        "200":
+          description: Identity context
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/IdentityContext"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+  /v1/auth/devices:
+    get:
+      summary: List trusted devices/sessions for current CUSTOMER or SUPER_ADMIN
+      operationId: listDevices
+      responses:
+        "200":
+          description: Device list
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/DeviceSession"
+  /v1/auth/devices/{deviceId}/revoke:
+    post:
+      summary: Revoke a trusted device and invalidate bound refresh tokens
+      operationId: revokeDevice
+      parameters:
+        - name: deviceId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "204":
+          description: Device revoked
+        "404":
+          $ref: "#/components/responses/NotFound"
+  /v1/auth/step-up:
+    post:
+      summary: Issue short-lived step-up challenge for sensitive actions
+      operationId: requestStepUp
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [purpose]
+              properties:
+                purpose:
+                  type: string
+                  enum: [PAYMENT_CONFIRM, CARD_CONTROL, BENEFICIARY_ADD, LOAN_ACCEPT, PII_REVEAL, PROD_APPROVAL]
+      responses:
+        "200":
+          description: Step-up challenge created
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [challengeId, expiresAtUtc]
+                properties:
+                  challengeId: { type: string }
+                  expiresAtUtc: { type: string, format: date-time }
+  /v1/consents:
+    get:
+      summary: List customer consent receipts and history
+      operationId: listConsents
+      responses:
+        "200":
+          description: Consent history
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ConsentReceipt"
+    post:
+      summary: Record purpose-specific consent receipt (DPDP Rules 2025 aligned)
+      operationId: recordConsent
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [purpose, noticeVersion, granted]
+              properties:
+                purpose: { type: string }
+                noticeVersion: { type: string }
+                granted: { type: boolean }
+      responses:
+        "201":
+          description: Consent recorded
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ConsentReceipt"
+  /v1/admin/approvals:
+    post:
+      summary: Submit dual-control approval decision (SUPER_ADMIN only; approver != initiator)
+      operationId: decideApproval
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [approvalId, decision, reasonCode]
+              properties:
+                approvalId: { type: string }
+                decision: { type: string, enum: [APPROVE, REJECT] }
+                reasonCode: { type: string }
+      responses:
+        "200":
+          description: Decision recorded & audited
+        "403":
+          description: Forbidden (missing scope, non-SUPER_ADMIN, or self-approval attempt)
+components:
+  securitySchemes:
+    oidcBearer:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  responses:
+    Unauthorized:
+      description: Missing, invalid, or expired token
+    NotFound:
+      description: Resource not found within caller tenant scope
+  schemas:
+    IdentityContext:
+      type: object
+      required: [subjectId, tenantId, actorType, environment]
+      properties:
+        subjectId: { type: string }
+        tenantId: { type: string }
+        actorType: { type: string, enum: [HUMAN, MACHINE_CLIENT] }
+        role: { type: string, enum: [CUSTOMER, SUPER_ADMIN], description: "Exactly two human roles (PDR-004)" }
+        scopes: { type: array, items: { type: string } }
+        environment: { type: string, enum: [SIMULATED, SANDBOX, PARTNER_UAT, PRODUCTION] }
+    DeviceSession:
+      type: object
+      required: [deviceId, platform, lastSeenUtc, revoked]
+      properties:
+        deviceId: { type: string }
+        platform: { type: string, enum: [ANDROID, IOS, WEB] }
+        label: { type: string }
+        lastSeenUtc: { type: string, format: date-time }
+        revoked: { type: boolean }
+    ConsentReceipt:
+      type: object
+      required: [consentId, tenantId, purpose, noticeVersion, granted, recordedAtUtc]
+      properties:
+        consentId: { type: string }
+        tenantId: { type: string }
+        purpose: { type: string }
+        noticeVersion: { type: string }
+        granted: { type: boolean }
+        recordedAtUtc: { type: string, format: date-time }
