@@ -1,0 +1,70 @@
+asyncapi: 3.0.0
+info:
+  title: Platform Domain Events (P09 Baseline — RabbitMQ 4.2 + Outbox/Inbox)
+  version: 1.0.0
+  description: |
+    Canonical asynchronous event contract (SIMULATED mode baseline).
+    Every event uses transactional outbox on produce and idempotent inbox deduplication on consume (PDR-013).
+channels:
+  payment.state.changed:
+    address: finplatform.events.payment.state.changed.v1
+    messages:
+      PaymentStateChanged:
+        payload:
+          type: object
+          required: [eventId, tenantId, environment, correlationId, occurredAtUtc, paymentId, stateVersion, normalisedStatus, rawStatus, amountMinor, currency]
+          properties:
+            eventId: { type: string }
+            tenantId: { type: string }
+            environment: { type: string, enum: [SIMULATED, SANDBOX, PARTNER_UAT, PRODUCTION] }
+            correlationId: { type: string }
+            occurredAtUtc: { type: string, format: date-time }
+            paymentId: { type: string }
+            stateVersion: { type: integer, minimum: 1 }
+            normalisedStatus:
+              type: string
+              enum: [CREATED, VALIDATED, AUTHORISED, SUBMITTED, PENDING, UNKNOWN, SUCCESS, FAILED, REVERSAL_PENDING, REVERSED, REFUND_PENDING, REFUNDED, DISPUTED, EXPIRED, MANUAL_REVIEW]
+            rawStatus: { type: string }
+            amountMinor: { type: string, pattern: "^[0-9]+$", description: "Decimal-safe minor units string (no float)" }
+            currency: { type: string, enum: [INR] }
+  webhook.provider.normalized:
+    address: finplatform.events.webhook.provider.normalized.v1
+    messages:
+      WebhookNormalized:
+        payload:
+          type: object
+          required: [eventId, tenantId, providerId, providerEventId, receivedAtUtc, schemaVersion]
+          properties:
+            eventId: { type: string }
+            tenantId: { type: string }
+            providerId: { type: string }
+            providerEventId: { type: string }
+            receivedAtUtc: { type: string, format: date-time }
+            schemaVersion: { type: string }
+  catalogue.sync.completed:
+    address: finplatform.events.catalogue.sync.completed.v1
+    messages:
+      CatalogueSyncCompleted:
+        payload:
+          type: object
+          required: [eventId, tenantId, providerId, syncRunId, status, preservedLastKnownGood]
+          properties:
+            eventId: { type: string }
+            tenantId: { type: string }
+            providerId: { type: string }
+            syncRunId: { type: string }
+            status: { type: string, enum: [SUCCESS, PARTIAL, FAILED] }
+            preservedLastKnownGood: { type: boolean }
+operations:
+  publishPaymentStateChanged:
+    action: send
+    channel:
+      $ref: "#/channels/payment.state.changed"
+  publishWebhookNormalized:
+    action: send
+    channel:
+      $ref: "#/channels/webhook.provider.normalized"
+  publishCatalogueSyncCompleted:
+    action: send
+    channel:
+      $ref: "#/channels/catalogue.sync.completed"
