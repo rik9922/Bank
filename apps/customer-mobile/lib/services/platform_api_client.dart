@@ -55,6 +55,46 @@ class CanonicalAccountSnapshot {
   }
 }
 
+/// Response decoded from `POST /api/v1/payments` (idempotent, minor units only).
+class PaymentSubmissionResult {
+  const PaymentSubmissionResult({
+    required this.paymentId,
+    required this.status,
+    required this.amountMinor,
+    required this.idempotentReplay,
+    this.utrRef,
+  });
+
+  final String paymentId;
+  final String status; // SUCCESS | UNKNOWN | FAILED | PENDING
+  final int amountMinor;
+  final bool idempotentReplay;
+  final String? utrRef;
+
+  factory PaymentSubmissionResult.fromJson(
+    Map<String, dynamic> json, {
+    int? httpStatus,
+  }) {
+    final minor = json['amount_minor'];
+    if (minor is! int || minor <= 0) {
+      throw const FormatException(
+        'amount_minor must be a positive integer (PDR-013)',
+      );
+    }
+    final rawStatus = json['status']?.toString() ?? 'UNKNOWN';
+    final effectiveStatus = httpStatus == HttpStatus.accepted
+        ? 'UNKNOWN'
+        : rawStatus;
+    return PaymentSubmissionResult(
+      paymentId: json['payment_id']?.toString() ?? '',
+      status: effectiveStatus,
+      amountMinor: minor,
+      idempotentReplay: json['idempotent_replay'] == true,
+      utrRef: json['utr_ref']?.toString(),
+    );
+  }
+}
+
 /// Zero-dependency HTTP client connecting the Flutter shell to APISIX (:9080) or
 /// platform-api (:8088). Override base URL with `--dart-define=API_BASE_URL=...`.
 class PlatformApiClient {
@@ -89,6 +129,51 @@ class PlatformApiClient {
             (e) => CanonicalAccountSnapshot.fromJson(e as Map<String, dynamic>),
           )
           .toList(growable: false);
+    } finally {
+      client.close(force: true);
+    }
+  }
+
+  Future<PaymentSubmissionResult> submitPayment({
+    required String tenantId,
+    required String customerId,
+    required String idempotencyKey,
+    required int amountMinor,
+  }) async {
+    if (idempotencyKey.trim().isEmpty) {
+      throw ArgumentError('idempotencyKey is required (PDR-013)');
+    }
+    if (amountMinor <= 0) {
+      throw ArgumentError('amountMinor must be > 0 (PDR-013)');
+    }
+    final client = HttpClient()..connectionTimeout = timeout;
+    try {
+      final uri = Uri.parse('$baseUrl/api/v1/payments');
+      final req = await client.postUrl(uri).timeout(timeout);
+      req.headers.contentType = ContentType.json;
+      req.write(
+        jsonEncode({
+          'tenant_id': tenantId,
+          'customer_id': customerId,
+          'idempotency_key': idempotencyKey,
+          'amount_minor': amountMinor,
+        }),
+      );
+      final resp = await req.close().timeout(timeout);
+      final body = await resp.transform(utf8.decoder).join();
+      final decoded = jsonDecode(body) as Map<String, dynamic>;
+      if (resp.statusCode != HttpStatus.created &&
+          resp.statusCode != HttpStatus.ok &&
+          resp.statusCode != HttpStatus.accepted) {
+        throw HttpException(
+          'Payment rejected (${resp.statusCode}): $body',
+          uri: uri,
+        );
+      }
+      return PaymentSubmissionResult.fromJson(
+        decoded,
+        httpStatus: resp.statusCode,
+      );
     } finally {
       client.close(force: true);
     }

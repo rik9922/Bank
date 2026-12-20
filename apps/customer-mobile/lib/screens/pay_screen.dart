@@ -1,11 +1,55 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../models/demo_models.dart';
+import '../services/platform_api_client.dart';
 import '../theme/app_tokens.dart';
 import '../widgets/shared_widgets.dart';
 
-class PayScreen extends StatelessWidget {
-  const PayScreen({super.key});
+class PayScreen extends StatefulWidget {
+  const PayScreen({super.key, this.apiClient});
+
+  final PlatformApiClient? apiClient;
+
+  @override
+  State<PayScreen> createState() => _PayScreenState();
+}
+
+class _PayScreenState extends State<PayScreen> {
+  String? _submitOutcome;
+  bool _submitting = false;
+
+  Future<void> _submitSimulatedPayment() async {
+    setState(() {
+      _submitting = true;
+      _submitOutcome = null;
+    });
+    final client = widget.apiClient ?? PlatformApiClient();
+    final idem = 'mob_${DateTime.now().toUtc().millisecondsSinceEpoch}';
+    try {
+      final res = await client.submitPayment(
+        tenantId: 'tenant_sim_demo_in',
+        customerId: 'usr_sim_cust_001',
+        idempotencyKey: idem,
+        amountMinor: 50000,
+      );
+      if (!mounted) return;
+      final label = res.status == 'UNKNOWN'
+          ? 'UNKNOWN (Checking status — do NOT blind retry)'
+          : res.status;
+      setState(() {
+        _submitOutcome =
+            '${res.paymentId} · $label · ${formatInrMinor(res.amountMinor)}${res.idempotentReplay ? ' · replay' : ''}';
+        _submitting = false;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _submitOutcome =
+            'Local API offline (:9080) — no payment submitted.';
+        _submitting = false;
+      });
+    }
+  }
 
   void _showUnknownSafetySheet(BuildContext context) {
     showModalBottomSheet<void>(
@@ -133,10 +177,31 @@ class PayScreen extends StatelessWidget {
                   style: TextStyle(color: AppColors.textPrimary, fontSize: 13),
                 ),
                 const SizedBox(height: AppSpace.s12),
-                OutlinedButton(
-                  onPressed: () => _showUnknownSafetySheet(context),
-                  child: const Text('Simulate UNKNOWN timeout guidance'),
+                Wrap(
+                  spacing: AppSpace.s8,
+                  runSpacing: AppSpace.s8,
+                  children: [
+                    FilledButton(
+                      onPressed: _submitting ? null : _submitSimulatedPayment,
+                      child: Text(
+                        _submitting
+                            ? 'Submitting...'
+                            : 'Submit ₹500.00 (SIMULATED API)',
+                      ),
+                    ),
+                    OutlinedButton(
+                      onPressed: () => _showUnknownSafetySheet(context),
+                      child: const Text('Simulate UNKNOWN timeout guidance'),
+                    ),
+                  ],
                 ),
+                if (_submitOutcome != null) ...[
+                  const SizedBox(height: AppSpace.s8),
+                  Text(
+                    _submitOutcome!,
+                    style: Theme.of(context).textTheme.bodySmall,
+                  ),
+                ],
               ],
             ),
           ),

@@ -1,17 +1,35 @@
 import 'package:customer_mobile/main.dart';
 import 'package:customer_mobile/models/demo_models.dart';
 import 'package:customer_mobile/screens/home_screen.dart';
+import 'package:customer_mobile/screens/pay_screen.dart';
 import 'package:customer_mobile/services/platform_api_client.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 class _FakePlatformApiClient extends PlatformApiClient {
-  _FakePlatformApiClient(this.result);
+  _FakePlatformApiClient(this.result, {this.paymentResult});
   final List<CanonicalAccountSnapshot> result;
+  final PaymentSubmissionResult? paymentResult;
 
   @override
   Future<List<CanonicalAccountSnapshot>> fetchCanonicalAccounts() async =>
       result;
+
+  @override
+  Future<PaymentSubmissionResult> submitPayment({
+    required String tenantId,
+    required String customerId,
+    required String idempotencyKey,
+    required int amountMinor,
+  }) async {
+    return paymentResult ??
+        PaymentSubmissionResult(
+          paymentId: 'pay_fake_1',
+          status: 'UNKNOWN',
+          amountMinor: amountMinor,
+          idempotentReplay: false,
+        );
+  }
 }
 
 void main() {
@@ -168,6 +186,50 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('₹42,500.50'), findsOneWidget);
       expect(find.text('LIVE APISIX (:9080)'), findsOneWidget);
+    });
+
+    test('PaymentSubmissionResult forces UNKNOWN on HTTP 202 and checks minor int',
+        () {
+      final res = PaymentSubmissionResult.fromJson({
+        'payment_id': 'pay_1',
+        'status': 'PENDING',
+        'amount_minor': 50000,
+        'idempotent_replay': true,
+      }, httpStatus: 202);
+      expect(res.status, 'UNKNOWN');
+      expect(res.idempotentReplay, isTrue);
+      expect(
+        () => PaymentSubmissionResult.fromJson({
+          'payment_id': 'pay_bad',
+          'status': 'SUCCESS',
+          'amount_minor': -10,
+        }),
+        throwsFormatException,
+      );
+    });
+
+    testWidgets('PayScreen surfaces UNKNOWN warning on 202 response',
+        (tester) async {
+      final fakeClient = _FakePlatformApiClient(
+        const [],
+        paymentResult: const PaymentSubmissionResult(
+          paymentId: 'pay_unk_9',
+          status: 'UNKNOWN',
+          amountMinor: 50000,
+          idempotentReplay: false,
+        ),
+      );
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(body: PayScreen(apiClient: fakeClient)),
+        ),
+      );
+      await tester.drag(find.byType(ListView), const Offset(0, -400));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Submit ₹500.00 (SIMULATED API)'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('do NOT blind retry'), findsOneWidget);
+      expect(find.textContaining('pay_unk_9'), findsOneWidget);
     });
   });
 }
