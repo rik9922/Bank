@@ -17,7 +17,7 @@ Core backend stack: **Java 25 LTS** (`PDR-023`) + Spring Boot 4.2.x (compatibili
 | `onboarding-kyc` | `onboarding_kyc` | `P11`, `P18` |
 | `accounts` / `beneficiaries` | `accounts`, `beneficiaries` | `P12` |
 | `payments` (orchestration + rail adapters) | `payments` | **`P13` Java 25 state machine/idempotency/`UNKNOWN`/refund core (`6/6` pass); HTTP/DB/rail adapters pending** |
-| `bills-recharge` | `bills_recharge` | `P14` |
+| `bills-recharge` | `bills_recharge` | **`P14` Java 25 schema-driven billers, LKG price guard, ACK≠SUCCESS & masked refs tested (`3/3`)** |
 | `cards` | `cards` | **`P15` masked/tokenised issuer refs + `FREEZE_UNKNOWN` in `services/risk-cards/` (`Java 25`, tested)** |
 | `lending-origination` / `loan-servicing` / `mandates` | `lending_origination`, `loan_servicing`, `mandates` | **`P16` Java 25 KFS/APR gate, distinct EMIs & mandates core tested (`3/3`)** |
 | `deposits-savings` / `rewards` | `deposits_savings` | **`P17` Java 25 savings goals, partner deposits & idempotent rewards core tested (`3/3`)** |

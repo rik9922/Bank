@@ -46,6 +46,8 @@ expect_fail "platform_holds_funds=TRUE in deposit_references" \
   "INSERT INTO deposits_savings.deposit_references (deposit_ref,tenant_id,customer_id,issuer_provider_id,deposit_type,principal_minor,currency,interest_rate_bps,tenure_days,platform_holds_funds,early_withdrawal_disclosure,operating_mode) VALUES ('d_bad','t1','c1','sim-bank-beta','FD',500000,'INR',725,365,TRUE,'Penalty 1%','SIMULATED');"
 expect_fail "oversized webhook payload (>256 KiB)" \
   "INSERT INTO webhook_gateway.webhook_deliveries (provider_id,event_id,resource_id,state_version,payload_bytes,disposition,event_timestamp_utc) VALUES ('sim-upi-psp','w_bad','p1',1,300000,'ACCEPTED',NOW());"
+expect_fail "unmasked consumer ref in bills_recharge.bill_payments" \
+  "INSERT INTO bills_recharge.bill_payments (order_id,tenant_id,customer_id,idempotency_key,kind,provider_id,biller_or_plan_ref,consumer_ref_masked,amount_minor,currency,raw_provider_status,status,catalogue_version) VALUES ('b_bad','t1','c1','idem_bad','RECHARGE','sim-telecom','SIM_PRE_299','9876543210',29900,'INR','ACK_200','PENDING','sim-v2');"
 
 # Duplicate idempotency key test (transaction rolled back cleanly)
 docker exec -i finplatform-local-postgres-1 psql -v ON_ERROR_STOP=1 -U platform_local -d platform_dev >/dev/null <<'SQL'

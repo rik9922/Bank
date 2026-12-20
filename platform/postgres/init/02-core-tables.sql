@@ -252,3 +252,23 @@ CREATE TABLE IF NOT EXISTS webhook_gateway.webhook_deliveries (
     received_at_utc     TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     PRIMARY KEY (provider_id, event_id)
 );
+
+-- P14 Bills & Recharge (masked consumer refs ONLY, idempotent orders, BIL-002/BIL-003)
+CREATE TABLE IF NOT EXISTS bills_recharge.bill_payments (
+    order_id             TEXT PRIMARY KEY,
+    tenant_id            TEXT NOT NULL,
+    customer_id          TEXT NOT NULL,
+    idempotency_key      TEXT NOT NULL,
+    kind                 TEXT NOT NULL CHECK (kind IN ('RECHARGE','BILL_PAY')),
+    provider_id          TEXT NOT NULL,
+    biller_or_plan_ref   TEXT NOT NULL,
+    consumer_ref_masked  TEXT NOT NULL CHECK (consumer_ref_masked LIKE 'XXXX %'),
+    amount_minor         BIGINT NOT NULL CHECK (amount_minor > 0),
+    currency             TEXT NOT NULL CHECK (currency = 'INR'),
+    raw_provider_status  TEXT NOT NULL,
+    status               TEXT NOT NULL CHECK (status IN ('PENDING','UNKNOWN','SUCCESS','FAILED','REFUNDED')),
+    catalogue_version    TEXT NOT NULL,
+    stale_catalogue_used BOOLEAN NOT NULL DEFAULT FALSE,
+    recorded_at_utc      TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    UNIQUE (tenant_id, customer_id, idempotency_key)
+);
