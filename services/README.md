@@ -23,5 +23,5 @@ Core backend stack: **Java 25 LTS** (`PDR-023`) + Spring Boot 4.2.x (compatibili
 | `deposits-savings` / `rewards` | `deposits_savings` | `P17` |
 | `risk-compliance` | `risk_compliance` | **`P18` deterministic risk rules + reason codes + kill switch in `services/risk-cards/` (`Java 25`, tested)** |
 | `reconciliation` / `platform-subledger` / `disputes-support` | `reconciliation`, `platform_subledger`, `disputes_support` | **`P19` Java 25 recon engine + dual-control adjustment + balanced commercial subledger tested (`3/3`)** |
-| `document-ai` (Python/FastAPI) | `document_ai` | `P20` |
+| `document-ai` (Python/FastAPI) | `document_ai` | **`P20` Python `3.12` assistive extraction/lineage/fallback core tested (`3/3`); FastAPI & weights pending `OQ-008`** |
 | `notifications-activity` / `workflow` / `reporting` | `notifications_activity`, `workflow`, `reporting` | `P09`, `P11`, `P21` |
