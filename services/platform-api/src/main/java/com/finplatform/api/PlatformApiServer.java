@@ -37,6 +37,10 @@ public final class PlatformApiServer {
     private final String rmqMgmtUrl;
     private final String rmqAuthHeader;
     private final String webhookSecret;
+    private final boolean strictJwt;
+    private final String oidcIssuer;
+    private final String jwksUri;
+    private volatile java.security.interfaces.RSAPublicKey cachedJwksKey;
     private final HttpClient httpClient;
 
     public PlatformApiServer() {
@@ -50,10 +54,32 @@ public final class PlatformApiServer {
         this.rmqAuthHeader = "Basic " + Base64.getEncoder()
                 .encodeToString((rmqUser + ":" + rmqPass).getBytes(StandardCharsets.UTF_8));
         this.webhookSecret = env("SIM_WEBHOOK_SECRET", "sim_only_hmac_secret_v1");
+        this.strictJwt = "STRICT_JWT".equalsIgnoreCase(env("AUTH_MODE", "LOCAL_SIMULATED"));
+        this.oidcIssuer = env("OIDC_ISSUER", "http://localhost:8081/realms/finplatform-simulated");
+        this.jwksUri = env("OIDC_JWKS_URI", oidcIssuer + "/protocol/openid-connect/certs");
         this.httpClient = HttpClient.newBuilder()
                 .version(HttpClient.Version.HTTP_1_1)
                 .connectTimeout(Duration.ofSeconds(3))
                 .build();
+    }
+
+    private boolean enforceAuthIfStrict(HttpExchange ex) throws IOException {
+        if (!strictJwt) return true;
+        String auth = ex.getRequestHeaders().getFirst("Authorization");
+        if (auth == null || !auth.startsWith("Bearer ")) {
+            sendJson(ex, 401, "{\"error\":\"missing_bearer_token\",\"auth_mode\":\"STRICT_JWT\"}");
+            return false;
+        }
+        try {
+            if (cachedJwksKey == null) {
+                cachedJwksKey = JwksKeyLoader.fetchFromKeycloak(jwksUri);
+            }
+            JwtVerifier.verify(auth.substring("Bearer ".length()).trim(), cachedJwksKey, oidcIssuer, Instant.now());
+            return true;
+        } catch (Exception e) {
+            sendJson(ex, 401, "{\"error\":\"invalid_jwt\",\"detail\":\"" + SliceSupport.escapeJson(e.getMessage()) + "\"}");
+            return false;
+        }
     }
 
     private static String env(String key, String fallback) {
@@ -135,6 +161,7 @@ public final class PlatformApiServer {
 
     private void handlePayments(HttpExchange ex) throws IOException {
         if (handlePreflight(ex)) return;
+        if (!enforceAuthIfStrict(ex)) return;
         String method = ex.getRequestMethod();
         String path = ex.getRequestURI().getPath();
         if ("GET".equals(method) && "/api/v1/payments".equals(path)) {
@@ -335,6 +362,7 @@ public final class PlatformApiServer {
 
     private void handleWebhookDeliveries(HttpExchange ex) throws IOException {
         if (handlePreflight(ex)) return;
+        if (!enforceAuthIfStrict(ex)) return;
         StringBuilder sb = new StringBuilder("{\"mode\":\"SIMULATED\",\"deliveries\":[");
         boolean first = true;
         try (Connection conn = openDb();
