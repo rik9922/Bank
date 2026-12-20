@@ -37,7 +37,7 @@ echo "=== [3/6] ALL 11 JAVA 25 MODULES ==="
 JAVA_TOTAL=0
 for svc in identity-access payments partner-catalogue reconciliation lending risk-cards deposits-savings webhook-gateway bills-recharge accounts platform-api; do
   mvn -q -f "services/$svc/pom.xml" test
-  n=$(grep -h -oE 'tests="[0-9]+"' "services/$svc/target/surefire-reports/"TEST-*.xml | head -n1 | grep -oE '[0-9]+')
+  n=$(grep -h -oE 'tests="[0-9]+"' "services/$svc/target/surefire-reports/"TEST-*.xml | grep -oE '[0-9]+' | awk '{s+=$1} END {print s+0}')
   echo "  $svc: $n pass"
   JAVA_TOTAL=$((JAVA_TOTAL + n))
 done

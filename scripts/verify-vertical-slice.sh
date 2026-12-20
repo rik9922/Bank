@@ -29,8 +29,8 @@ CP="services/platform-api/target/classes:$(cat "$ROOT_DIR/services/platform-api/
 SIM_PID=""
 API_PID=""
 cleanup() {
-  [ -n "$API_PID" ] && kill "$API_PID" >/dev/null 2>&1 || true
-  [ -n "$SIM_PID" ] && kill "$SIM_PID" >/dev/null 2>&1 || true
+  if [ -n "$API_PID" ]; then kill "$API_PID" 2>/dev/null || true; wait "$API_PID" 2>/dev/null || true; fi
+  if [ -n "$SIM_PID" ]; then kill "$SIM_PID" 2>/dev/null || true; wait "$SIM_PID" 2>/dev/null || true; fi
   docker exec finplatform-local-postgres-1 psql -U platform_local -d platform_dev -v ON_ERROR_STOP=0 -c \
     "DELETE FROM payments.outbox_events WHERE tenant_id='t_vslice'; DELETE FROM payments.payment_intents WHERE tenant_id='t_vslice'; DELETE FROM webhook_gateway.webhook_deliveries WHERE event_id='evt_vslice_1';" >/dev/null 2>&1 || true
   curl -sf -u "${RABBITMQ_DEFAULT_USER:-platform_local}:${RABBITMQ_DEFAULT_PASS:-change_me_local_only_rmq}" \

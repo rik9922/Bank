@@ -25,6 +25,13 @@ export function App() {
   const [revealReason, setRevealReason] = useState('');
   const [revealed, setRevealed] = useState(false);
   const [liveStatus, setLiveStatus] = useState<string>('Fixture mode (local API not queried)');
+  const [livePayments, setLivePayments] = useState<Array<{
+    payment_id: string;
+    utr_ref: string | null;
+    status: string;
+    raw_provider_status: string;
+    amount_minor: number;
+  }> | null>(null);
 
   const handleCheckLiveApi = async () => {
     try {
@@ -33,15 +40,34 @@ export function App() {
         fetch('http://127.0.0.1:8088/api/v1/payments'),
       ]);
       if (!hResp.ok || !pResp.ok) {
+        setLivePayments(null);
         setLiveStatus(`Live API unreachable (HTTP ${hResp.status}/${pResp.status}) — showing SIMULATED fixture.`);
         return;
       }
       const h = (await hResp.json()) as { db_tables?: number };
-      const p = (await pResp.json()) as { payments?: unknown[] };
-      setLiveStatus(`LIVE LOCAL API OK · ${h.db_tables ?? '?'} DB tables · ${p.payments?.length ?? 0} payments persisted`);
+      const p = (await pResp.json()) as {
+        payments?: Array<{
+          payment_id: string;
+          utr_ref: string | null;
+          status: string;
+          raw_provider_status: string;
+          amount_minor: number;
+        }>;
+      };
+      const rows = p.payments ?? [];
+      setLivePayments(rows);
+      setLiveStatus(`LIVE LOCAL PG (:5433) · ${h.db_tables ?? '?'} tables · ${rows.length} payments loaded`);
     } catch {
+      setLivePayments(null);
       setLiveStatus('Live API offline (:8088) — showing SIMULATED fixture.');
     }
+  };
+
+  const formatMinorInr = (minor: number): string => {
+    const abs = Math.abs(Math.trunc(minor));
+    const rupees = Math.floor(abs / 100).toLocaleString('en-IN');
+    const paise = String(abs % 100).padStart(2, '0');
+    return `${minor < 0 ? '-' : ''}₹${rupees}.${paise}`;
   };
 
   const handleApprove = (initiator: string) => {
@@ -165,7 +191,10 @@ export function App() {
 
             {(active === 'Overview' || active === 'Financial Operations' || active === 'Reconciliation & Settlement') && (
               <section className="card">
-                <h2 style={{ marginTop: 0, fontSize: 16 }}>Payment Operations Queue (PAY-006 / PDR-013)</h2>
+                <h2 style={{ marginTop: 0, fontSize: 16 }}>
+                  Payment Operations Queue (PAY-006 / PDR-013) ·{' '}
+                  <span className="badge badge-info">{livePayments ? 'LIVE LOCAL PG (:5433)' : 'SIMULATED FIXTURE'}</span>
+                </h2>
                 <div className="table-wrap">
                   <table>
                     <thead>
@@ -180,17 +209,29 @@ export function App() {
                       </tr>
                     </thead>
                     <tbody>
-                      {SIM_PAYMENTS.map((tx) => (
-                        <tr key={tx.paymentId}>
-                          <td className="mono">{tx.paymentId}</td>
-                          <td className="mono">{tx.utr}</td>
-                          <td className="mono">{tx.providerId}</td>
-                          <td className="tabular">{tx.amountInr}</td>
-                          <td className="mono">{tx.rawStatus}</td>
-                          <td><span className={statusBadgeClass(tx.normalisedStatus)}>{tx.normalisedStatus}</span></td>
-                          <td className="tabular">{tx.ageLabel}</td>
-                        </tr>
-                      ))}
+                      {livePayments && livePayments.length > 0
+                        ? livePayments.map((tx) => (
+                            <tr key={tx.payment_id}>
+                              <td className="mono">{tx.payment_id}</td>
+                              <td className="mono">{tx.utr_ref ?? '—'}</td>
+                              <td className="mono">sim-upi-psp</td>
+                              <td className="tabular">{formatMinorInr(tx.amount_minor)}</td>
+                              <td className="mono">{tx.raw_provider_status}</td>
+                              <td><span className={statusBadgeClass(tx.status)}>{tx.status}</span></td>
+                              <td className="tabular">live</td>
+                            </tr>
+                          ))
+                        : SIM_PAYMENTS.map((tx) => (
+                            <tr key={tx.paymentId}>
+                              <td className="mono">{tx.paymentId}</td>
+                              <td className="mono">{tx.utr}</td>
+                              <td className="mono">{tx.providerId}</td>
+                              <td className="tabular">{tx.amountInr}</td>
+                              <td className="mono">{tx.rawStatus}</td>
+                              <td><span className={statusBadgeClass(tx.normalisedStatus)}>{tx.normalisedStatus}</span></td>
+                              <td className="tabular">{tx.ageLabel}</td>
+                            </tr>
+                          ))}
                     </tbody>
                   </table>
                 </div>
