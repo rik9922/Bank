@@ -17,7 +17,7 @@ On the audited workstation (**Apple M5, 16 GiB RAM, macOS 27.3, 135 GiB free dis
 - **Docker `29.10.2` / Compose `v5.8.1`:** Live and running with all 11 containers across 4 profiles (`~1.06 GiB` RAM).
 - **PostgreSQL port `5433`:** Local Compose Postgres binds host port **`5433`** (`.env.example`) to avoid colliding with Homebrew `postgresql@17` on `5432`.
 - **Node.js `24` (`node@24` `v24.20.0`):** Prepend `/opt/homebrew/opt/node@24/bin` to `PATH` (default Homebrew `node 26.7.0` has missing `libllhttp.9.4.dylib`).
-- **Flutter / Android SDK (`DEP-003`):** `flutter analyze` & `flutter test` (`9/9`) pass; run `flutter doctor` + set `ANDROID_HOME` before emulator/device builds.
+- **Flutter / Android SDK (`DEP-003` — Android verified):** `flutter doctor` shows Flutter `3.50.1`, Android SDK `37.0.0` (all licenses accepted), `flutter analyze` & `flutter test` (`9/9`) pass, and `android-arm64` debug APK built (`29.2s`) & launched cleanly on a physical **Android 14 (`API 34`, `arm64`)** device with `adb reverse tcp:9080 tcp:9080` reaching APISIX `200`. *(Debug-only `network_security_config.xml` allows localhost cleartext; release stays HTTPS-only. Minor warnings: duplicate `adb` binaries; `iOS 27.3 Simulator` not installed.)*
 
 ---
 
