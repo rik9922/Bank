@@ -52,7 +52,7 @@ jobs:
           print(f"OK: {len(rows)} traceability rows + tokens.json + relative links clean")
           PY
           python3 -m py_compile platform/local-simulators/seed.py
-          bash -n scripts/dev.sh scripts/verify-live-infra.sh scripts/drill-backup-restore.sh scripts/verify-all.sh scripts/verify-vertical-slice.sh
+          bash -n scripts/dev.sh scripts/verify-live-infra.sh scripts/drill-backup-restore.sh scripts/verify-oidc-realm.sh scripts/verify-all.sh scripts/verify-vertical-slice.sh
 
       - name: Check deterministic synthetic seed output
         run: |

@@ -17,7 +17,7 @@
 | Governance / Docs | `./scripts/dev.sh validate` | **PASS** | `tokens.json OK`, `67` traceability rows (`15` cols, `0` malformed), `7/7` YAML OK, `0` broken relative markdown links |
 | Shell Syntax | `bash -n scripts/*.sh` | **PASS** | `dev.sh`, `verify-live-infra.sh`, `drill-backup-restore.sh`, `verify-all.sh` |
 | Secret Scan | Regex pattern scan (excl. build/agent caches) | **CLEAN** | Zero private keys, `ghp_`/`gho_`, `sk-`, or `AKIA` patterns |
-| Java 25 LTS (`10` services) | Maven + JUnit `5.11.4` | **37/37 PASS** | `identity-access` (`8`), `payments` (`6`), `partner-catalogue` (`3`), `reconciliation` (`3`), `lending` (`3`), `risk-cards` (`2`), `deposits-savings` (`3`), `webhook-gateway` (`3`), `bills-recharge` (`3`), `accounts` (`3`) |
+| Java 25 LTS (`11` modules) | Maven + JUnit `5.11.4` | **40/40 PASS** | `identity-access` (`8`), `payments` (`6`), `partner-catalogue` (`3`), `reconciliation` (`3`), `lending` (`3`), `risk-cards` (`2`), `deposits-savings` (`3`), `webhook-gateway` (`3`), `bills-recharge` (`3`), `accounts` (`3`), `platform-api` (`3`) |
 | Python 3.12 (`document-ai`) | `unittest` | **3/3 PASS** | MIME/size validation, SHA-256 lineage, review flags, `FALLBACK_MANUAL_QUEUE` |
 | Python 3.12 (`local-simulators`) | HTTP integration `unittest` | **6/6 PASS** | All 7 providers, alpha/beta schemas, idempotency, `timeout_before_submit`, `timeout_after_submit` (`504 UNKNOWN`), `429`/`503`, dup/out-of-order callbacks, stale/price-diff catalogue, masked card `FREEZE_UNKNOWN`, KFS `409` gate |
 | Flutter Mobile | `flutter analyze` + `flutter test` | **4/4 PASS** | `No issues found!`, `package:material_ui/material_ui.dart`, Territory B tokens |
@@ -25,9 +25,11 @@
 | Live PostgreSQL (`pgvector:pg17`) | [verify-live-infra.sh](../../scripts/verify-live-infra.sh) | **14/14 PASS** | `29` schemas, `22` core invariant tables, all `14` negative SQL violations rejected |
 | Live RabbitMQ `4.2` | Publish/consume HTTP API smoke | **PASS** | `finplatform.events` durable topic exchange routed & consumed payload matched |
 | Live HTTP Probes | `8` local stack endpoints | **8/8 `200`** | APISIX `:9080/healthz`, Keycloak OIDC `:8081`, Mailpit `:8025`, SeaweedFS `:8333`, Jaeger `:16686`, Prometheus `:9090`, Grafana `:3001`, RabbitMQ Mgmt `:15672` |
-| CI Definition | `.github/workflows/ci.yml` | **17 unique jobs** | Verified via Ruby `Psych` YAML parse |
+| CI Definition | `.github/workflows/ci.yml` | **18 unique jobs** | Verified via Ruby `Psych` YAML parse |
+| Live Vertical Slice | [verify-vertical-slice.sh](../../scripts/verify-vertical-slice.sh) | **7/7 PASS** | `HTTP→PG:5433→RMQ4.2→Simulators`, `202 UNKNOWN`, HMAC `401`/dedup, `2` committed outbox rows, CORS `204` |
+| Keycloak OIDC Realm | [verify-oidc-realm.sh](../../scripts/verify-oidc-realm.sh) | **PASS** | `2` human roles, PKCE `S256`, ROPC disabled, refresh rotation on, live `RS256` JWKS |
 
-**Total automated tests passing:** **50/50** (`37` Java 25 + `3` Python `document-ai` + `6` Python simulators + `4` Flutter) + **14/14** negative SQL checks + **1** live DR restore drill.
+**Total automated tests passing:** **53/53** (`40` Java 25 + `3` Python `document-ai` + `6` Python simulators + `4` Flutter) + **14/14** negative SQL checks + **1** live DR restore drill + **7/7** live vertical slice checks + **OIDC/JWKS** verification.
 
 ---
 
@@ -40,7 +42,7 @@ Executed via [drill-backup-restore.sh](../../scripts/drill-backup-restore.sh) ag
 - **Restored tables:** `22` (`>= 22` required)
 - **Extension verified:** `pgvector 1.0.0`
 - **Synthetic marker row round-trip:** `1` (`audit_evidence.audit_events` `dr_drill_marker`)
-- **Observed local drill elapsed (RTO):** **`572ms`** *(local synthetic DB only — does NOT establish production encrypted backup/RTO/RPO SLAs)*
+- **Observed local drill elapsed (RTO):** **`639ms`** *(latest `verify-all.sh --live` run; local synthetic DB only — does NOT establish production encrypted backup/RTO/RPO SLAs)*
 
 ---
 

@@ -22,7 +22,7 @@ fi
 
 echo "=== [1/6] REPO & YAML VALIDATION ==="
 ./scripts/dev.sh validate
-bash -n scripts/dev.sh scripts/verify-live-infra.sh scripts/drill-backup-restore.sh scripts/verify-all.sh
+bash -n scripts/dev.sh scripts/verify-live-infra.sh scripts/drill-backup-restore.sh scripts/verify-oidc-realm.sh scripts/verify-all.sh
 
 echo "=== [2/6] SECRET PATTERN SCAN ==="
 if grep -rnE '(gho_[A-Za-z0-9]{20,}|ghp_[A-Za-z0-9]{20,}|sk-[A-Za-z0-9]{20,}|AKIA[0-9A-Z]{16}|BEGIN (RSA|OPENSSH|PRIVATE|EC) KEY)' \
@@ -56,9 +56,10 @@ for web in super-admin public-website partner-portal-later; do
 done
 
 if [ "$RUN_LIVE" -eq 1 ]; then
-  echo "=== [6/6] LIVE INFRA, DB/MQ INVARIANTS, DR DRILL & VERTICAL SLICE ==="
+  echo "=== [6/6] LIVE INFRA, DB/MQ INVARIANTS, DR DRILL, OIDC & VERTICAL SLICE ==="
   ./scripts/verify-live-infra.sh
   ./scripts/drill-backup-restore.sh
+  ./scripts/verify-oidc-realm.sh
   ./scripts/verify-vertical-slice.sh
   for url in \
     "http://localhost:9080/healthz" \
