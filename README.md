@@ -2,7 +2,7 @@
 
 A **multi-institution financial-services technology platform** (India-first starting point) built around domain-driven microservices, a bidirectional partner/API integration platform, event-driven processing, and independent service data ownership.
 
-> **Current Phase:** `P02 — Brand strategy` drafted (`IN_REVIEW` pending `OQ-001` name/territory pick); `P00` & `P01` complete and verified; **`P05` (Local Platform)** ready to start once `OQ-002`/`OQ-003` are decided  
+> **Current Phase:** `P00`–`P01` complete; `P02` Territory B locked (`PDR-028`, trademark/name check pending `OQ-001`); `P03` & `P04` doc/token baselines complete (Figma files & live usability tests `PENDING`); **`P05` (Repo & Local Dev Platform — Java 25 LTS locked per `PDR-023`)** is next!  
 > **Operating Mode Baseline:** `SIMULATED` (zero-cash local development using synthetic data only — **no real PII, live funds, or product application code exists yet**)  
 > **Human Application Roles:** `CUSTOMER` and `SUPER_ADMIN` only (`PDR-004`). Partner/institutional API consumers use scoped machine identities.
 
@@ -45,21 +45,34 @@ The `P00` governance baseline and `P01` discovery baseline are complete under `d
 - [RESEARCH_SOURCE_REGISTER.md](docs/08-research/RESEARCH_SOURCE_REGISTER.md) — Primary source register, media/validation limitations, India constraints, 5 problem statements, and pending field-validation plan
 - [COMPETITOR_TEARDOWNS.md](docs/08-research/COMPETITOR_TEARDOWNS.md) — Category teardown matrix, 10 derived design principles, originality boundaries, and pending screenshot board checklist
 
-### In Review (`P02` — Brand Strategy & Visual Identity)
-- [BRAND_STRATEGY.md](docs/06-design/BRAND_STRATEGY.md) — Brand brief, 3 visual territories + scorecard (recommends Territory B), colour/type/Devanagari evaluation, icon/illustration direction, and pending name/trademark/domain checklist (`OQ-001`)
+### Completed (`P02`–`P04` — Brand, Design System, Tokens & UX Architecture)
+*(Visual Territory B & light-first tokens locked via `PDR-028`; live Figma files, trademark checks, and moderated usability tests remain `PENDING`.)*
+- [BRAND_STRATEGY.md](docs/06-design/BRAND_STRATEGY.md) — Brand brief, 3 territories + scorecard (**Territory B** locked `29/30`), font/Devanagari evaluation, and pending name/trademark/domain checklist (`OQ-001`)
+- [BRAND_GUIDELINES.md](docs/06-design/BRAND_GUIDELINES.md) — Territory B palette, typography (`Inter` + `Noto Sans Devanagari` + `IBM Plex Mono`), logo/clearspace slots, white-label tenant overrides, do/don't rules
+- [DESIGN_TOKENS.md](docs/06-design/DESIGN_TOKENS.md) — Three-tier token architecture, **17 mathematically verified WCAG 2.2 AA contrast pairs**, spacing/grid/radius, INR/date/masked-ID formatting, CSS/Dart mapping
+- [tokens.json](docs/06-design/tokens/tokens.json) — Machine-readable W3C-style design tokens JSON
+- [MOTION_AND_ACCESSIBILITY.md](docs/06-design/MOTION_AND_ACCESSIBILITY.md) — Motion durations/easing, no-fake-success rules, reduced-motion fallback, WCAG 2.2 AA & mobile a11y checklist
+- [FIGMA_FILE_GUIDE.md](docs/06-design/FIGMA_FILE_GUIDE.md) — 10-file Figma workspace architecture (`00`–`09`), naming rules, Auto Layout/variant hygiene *(live files `PENDING`)*
+- [COMPONENT_INVENTORY.md](docs/06-design/COMPONENT_INVENTORY.md) — Customer App + Super Admin component inventories and 13-state interactive matrix
+- [GRAPHICS_AND_ASSET_CATALOGUE.md](docs/06-design/GRAPHICS_AND_ASSET_CATALOGUE.md) — Original asset inventory, SVG/WebP/naming standards, and provenance/licence metadata schema
+- [CUSTOMER_APP_IA.md](docs/06-design/CUSTOMER_APP_IA.md) — 5-tab navigation shell (`CUSTOMER` only) and `239` baseline screens across all customer domains
+- [SUPER_ADMIN_IA.md](docs/06-design/SUPER_ADMIN_IA.md) — Global ops shell (`SUPER_ADMIN` only) and all 16 navigation groups
+- [WEBSITE_IA.md](docs/06-design/WEBSITE_IA.md) — 23 public marketing pages + 20-screen future Partner/Developer Portal boundary (`PDR-022`)
+- [SCREEN_STATE_INVENTORY.md](docs/06-design/SCREEN_STATE_INVENTORY.md) — Complete state-variant matrix (loading/empty/error/offline/pending/`UNKNOWN`/success/disabled/denied) + data-source & outcome rules
+- [USABILITY_TESTS.md](docs/08-research/USABILITY_TESTS.md) — 7 task scripts & capture template *(0 sessions run yet — `PENDING`)*
 
-### Planned Documentation Directories (`P03`–`P25`)
+### Planned Documentation Directories (`P05`–`P25`)
 ```text
 /docs
   /00-governance   # P00 complete (+ THIRD_PARTY_LICENSE_REGISTER.md in P05/P20)
   /01-product      # P01 complete (all 6 docs present)
   /02-regulatory   # P01 complete (legal sign-off pending G7 in P25)
-  /03-architecture # System context, DDD context map, microservices, data ownership, API/event/state/resilience
-  /04-integrations # Provider onboarding, API catalogue, adapters, canonical models, webhooks, sync, contract tests
-  /05-security     # Threat model, security baseline, secrets/keys, audit & dual control
-  /06-design       # P02 BRAND_STRATEGY.md in review (+ GUIDELINES, TOKENS, IA, COMPONENTS, ASSETS in P02–P04)
-  /07-delivery     # Roadmap, acceptance criteria, readiness checklist, DoD, test strategy, runbooks
-  /08-research     # P01 complete (+ USABILITY_TESTS.md in P04)
+  /03-architecture # System context, DDD context map, microservices, data ownership, API/event/state/resilience (P05–P09)
+  /04-integrations # Provider onboarding, API catalogue, adapters, canonical models, webhooks, sync, contract tests (P07–P10)
+  /05-security     # Threat model, security baseline, secrets/keys, audit & dual control (P06)
+  /06-design       # P02–P04 docs & tokens complete (live Figma & final logo SVG pending OQ-001)
+  /07-delivery     # Roadmap, acceptance criteria, readiness checklist, DoD, test strategy, runbooks (P05+)
+  /08-research     # P01 & P04 test plan complete (live findings pending)
 ```
 
 ---

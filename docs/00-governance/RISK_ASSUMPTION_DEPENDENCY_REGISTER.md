@@ -77,8 +77,8 @@ Living governance register tracking technical, product, regulatory, commercial, 
 
 | QID | Question | Owner | Target Resolution Phase |
 |---|---|---|---|
-| `OQ-001` | What final original platform brand name, wordmark, domain, and visual territory (`A`, `B`, or `C`) will be selected? | Product / Design | `P02` |
-| `OQ-002` | Should `P05` pin **Java 25 LTS** (install OpenJDK 25) or standardize temporarily on **Java 21 LTS** (already installed locally)? | Architecture | `P05` |
+| `OQ-001` | What final original platform brand name, wordmark, and domain will be registered? *(Visual territory **B — Contemporary Institutional** locked via `PDR-028`.)* | Product / Design | `P02` (name/trademark) |
+| `OQ-002` | **RESOLVED (`PDR-023`):** Pin **Java 25 LTS** (install OpenJDK 25 & set `JAVA_HOME` in `P05`). | Architecture | `P05` |
 | `OQ-003` | Repair Docker Desktop cask, or adopt Colima / OrbStack / Podman for local Docker Compose? | Dev Platform | `P05` |
 | `OQ-004` | Which PostgreSQL major version (17, 18, or 19) passes `pgvector`, Spring Boot 4.2.x, migration tooling, and backup/restore validation? | Architecture | `P05` |
 | `OQ-005` | Which OpenJDK distribution (Eclipse Temurin, Azul Zulu, Homebrew OpenJDK, etc.) matches commercial redistribution/support terms? | Legal / Architecture | `P05` / `P25` |

@@ -2,8 +2,8 @@
 
 **Document ID:** `DSN-BRN-001`  
 **Phase:** `P02 — Brand strategy and original visual identity`  
-**Version:** `1.0.0`  
-**Status:** `IN_REVIEW` *(awaiting human selection of final brand name & visual territory — `OQ-001`)*  
+**Version:** `1.1.0`  
+**Status:** `APPROVED` *(Territory B locked via `PDR-028`; final brand name/trademark/domain check still `PENDING` under `OQ-001`)*  
 **Baseline / Last updated:** `2026-12-20`  
 **Owner:** Brand & Design Lead  
 **Related PDRs / Requirements:** `PDR-011`, `PDR-015`, `EXR-010`, `EXR-011`, `DSN-001`, `OQ-001`, `OQ-006`
