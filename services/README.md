@@ -16,7 +16,7 @@ Core backend stack: **Java 25 LTS** (`PDR-023`) + Spring Boot 4.2.x (compatibili
 | `product-catalogue` | `product_catalogue` | `P10` |
 | `onboarding-kyc` | `onboarding_kyc` | `P11`, `P18` |
 | `accounts` / `beneficiaries` | `accounts`, `beneficiaries` | `P12` |
-| `payments` (orchestration + rail adapters) | `payments` | `P13` |
+| `payments` (orchestration + rail adapters) | `payments` | **`P13` Java 25 state machine/idempotency/`UNKNOWN`/refund core implemented & tested (`6/6`); HTTP/DB/rail adapters pending Docker** |
 | `bills-recharge` | `bills_recharge` | `P14` |
 | `cards` | `cards` | `P15` |
 | `lending-origination` / `loan-servicing` / `mandates` | `lending_origination`, `loan_servicing`, `mandates` | `P16` |

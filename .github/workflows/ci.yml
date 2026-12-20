@@ -84,6 +84,20 @@ jobs:
       - name: Test identity-access domain core
         run: mvn -B -f services/identity-access/pom.xml test
 
+  java-payments:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Java 25 LTS
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "25"
+          cache: maven
+      - name: Test payments domain & invariants core
+        run: mvn -B -f services/payments/pom.xml test
+
   flutter-customer-mobile:
     runs-on: ubuntu-latest
     steps:
