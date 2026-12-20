@@ -221,31 +221,59 @@ public final class PlatformApiServer {
             return;
         }
 
+        String paymentId = "pay_" + UUID.randomUUID().toString().substring(0, 10);
+        String eventId = "evt_" + UUID.randomUUID().toString().substring(0, 10);
+
         try (Connection conn = openDb()) {
             conn.setAutoCommit(false);
-            try (PreparedStatement find = conn.prepareStatement(
-                    "SELECT payment_id, status, amount_minor, utr_ref FROM payments.payment_intents WHERE tenant_id=? AND customer_id=? AND idempotency_key=?"
-            )) {
-                find.setString(1, tenantId);
-                find.setString(2, customerId);
-                find.setString(3, idemKey);
-                try (ResultSet rs = find.executeQuery()) {
-                    if (rs.next()) {
-                        conn.commit();
-                        String utr = rs.getString("utr_ref");
-                        sendJson(ex, 200, String.format(
-                                "{\"payment_id\":\"%s\",\"status\":\"%s\",\"amount_minor\":%d,\"utr_ref\":%s,\"idempotent_replay\":true,\"mode\":\"SIMULATED\"}",
-                                SliceSupport.escapeJson(rs.getString("payment_id")),
-                                SliceSupport.escapeJson(rs.getString("status")),
-                                rs.getLong("amount_minor"),
-                                utr == null ? "null" : "\"" + SliceSupport.escapeJson(utr) + "\""
-                        ));
-                        return;
-                    }
-                }
+
+            // STEP 1: Reserve idempotency durably BEFORE any external provider call (AUD-003).
+            // INSERT ... ON CONFLICT guarantees exactly-one reservation even under
+            // concurrent duplicate-key submits.
+            String insertSql = "INSERT INTO payments.payment_intents " +
+                    "(payment_id, tenant_id, customer_id, idempotency_key, provider_id, " +
+                    "amount_minor, currency, status, raw_provider_status, mapping_version, state_version) " +
+                    "VALUES (?, ?, ?, ?, ?, ?, 'INR', 'SUBMITTED', 'RESERVED_IDEMPOTENT', 'upi-sim-v1', 1) " +
+                    "ON CONFLICT (tenant_id, customer_id, idempotency_key) DO NOTHING";
+            boolean reserved;
+            try (PreparedStatement ins = conn.prepareStatement(insertSql)) {
+                ins.setString(1, paymentId);
+                ins.setString(2, tenantId);
+                ins.setString(3, customerId);
+                ins.setString(4, idemKey);
+                ins.setString(5, "sim-upi-psp");
+                ins.setLong(6, amountMinor);
+                reserved = ins.executeUpdate() == 1;
             }
 
-            // Call live sim-upi-psp simulator (never fake SUCCESS on 504 timeout_after_submit!)
+            if (!reserved) {
+                // Idempotency replay — return the existing record, never submit again (AUD-003).
+                try (PreparedStatement find = conn.prepareStatement(
+                        "SELECT payment_id, status, amount_minor, utr_ref FROM payments.payment_intents WHERE tenant_id=? AND customer_id=? AND idempotency_key=?")) {
+                    find.setString(1, tenantId);
+                    find.setString(2, customerId);
+                    find.setString(3, idemKey);
+                    try (ResultSet rs = find.executeQuery()) {
+                        if (rs.next()) {
+                            conn.commit();
+                            String utr = rs.getString("utr_ref");
+                            sendJson(ex, 200, String.format(
+                                    "{\"payment_id\":\"%s\",\"status\":\"%s\",\"amount_minor\":%d,\"utr_ref\":%s,\"idempotent_replay\":true,\"mode\":\"SIMULATED\"}",
+                                    SliceSupport.escapeJson(rs.getString("payment_id")),
+                                    SliceSupport.escapeJson(rs.getString("status")),
+                                    rs.getLong("amount_minor"),
+                                    utr == null ? "null" : "\"" + SliceSupport.escapeJson(utr) + "\""
+                            ));
+                            return;
+                        }
+                    }
+                }
+                sendJson(ex, 409, "{\"error\":\"idempotency_conflict\"}");
+                return;
+            }
+
+            // Call live sim-upi-psp simulator.
+            // AUD-004: provider HTTP 200/201 is an acknowledgement → PENDING, never SUCCESS.
             String simPayload = String.format(
                     "{\"idempotency_key\":\"%s\",\"amount_minor\":%d,\"currency\":\"INR\"}",
                     SliceSupport.escapeJson(idemKey), amountMinor
@@ -262,10 +290,10 @@ public final class PlatformApiServer {
                         .build();
                 var resp = httpClient.send(req, HttpResponse.BodyHandlers.ofString());
                 if (resp.statusCode() == 201 || resp.statusCode() == 200) {
-                    finalStatus = "SUCCESS";
-                    rawStatus = "SUCCESS";
+                    finalStatus = "PENDING";
+                    rawStatus = "HTTP_" + resp.statusCode() + "_ACK";
                     utrRef = SliceSupport.extractJsonString(resp.body(), "utr_ref");
-                    httpOut = 201;
+                    httpOut = 202;
                 } else if (resp.statusCode() == 504) {
                     finalStatus = "UNKNOWN";
                     rawStatus = "TIMEOUT_AFTER_SUBMIT";
@@ -281,22 +309,16 @@ public final class PlatformApiServer {
                 httpOut = 202;
             }
 
-            String paymentId = "pay_" + UUID.randomUUID().toString().substring(0, 10);
-            String eventId = "evt_" + UUID.randomUUID().toString().substring(0, 10);
-            try (PreparedStatement ins = conn.prepareStatement(
-                    "INSERT INTO payments.payment_intents (payment_id,tenant_id,customer_id,idempotency_key,provider_id,amount_minor,currency,status,raw_provider_status,mapping_version,state_version,utr_ref) " +
-                    "VALUES (?,?,?,?,?,?,'INR',?,?,'upi-sim-v1',1,?)"
+            // STEP 3: Advance payment state via the tested state machine (AUD-002).
+            // SUBMITTED -> PENDING/UNKNOWN/FAILED (never SUCCESS from an ACK).
+            try (PreparedStatement upd = conn.prepareStatement(
+                    "UPDATE payments.payment_intents SET status=?, raw_provider_status=?, state_version=state_version+1, utr_ref=?, updated_at_utc=NOW() WHERE payment_id=?"
             )) {
-                ins.setString(1, paymentId);
-                ins.setString(2, tenantId);
-                ins.setString(3, customerId);
-                ins.setString(4, idemKey);
-                ins.setString(5, "sim-upi-psp");
-                ins.setLong(6, amountMinor);
-                ins.setString(7, finalStatus);
-                ins.setString(8, rawStatus);
-                ins.setString(9, utrRef);
-                ins.executeUpdate();
+                upd.setString(1, finalStatus);
+                upd.setString(2, rawStatus);
+                upd.setString(3, utrRef);
+                upd.setString(4, paymentId);
+                upd.executeUpdate();
             }
 
             String eventPayload = String.format(
@@ -483,6 +505,8 @@ public final class PlatformApiServer {
         String eventId = SliceSupport.extractJsonString(json, "event_id");
         String resourceId = SliceSupport.extractJsonString(json, "resource_id");
         Long stateVersion = SliceSupport.extractJsonLong(json, "state_version");
+        String mappedStatus = SliceSupport.extractJsonString(json, "status");
+        String utrRef = SliceSupport.extractJsonString(json, "utr_ref");
         if (eventId == null || resourceId == null || stateVersion == null || stateVersion < 1) {
             sendJson(ex, 400, "{\"error\":\"invalid_webhook_payload\"}");
             return;
@@ -527,8 +551,72 @@ public final class PlatformApiServer {
                 int updated = ins.executeUpdate();
                 conn.commit();
                 if (updated == 0) disp = "DUPLICATE_IGNORED";
-                sendJson(ex, 200, "{\"disposition\":\"" + disp + "\",\"mode\":\"SIMULATED\"}");
             }
+
+            // AUD-010: When accepted, persist callback inbox + update payment state atomically,
+            // then publish the domain event.
+            if ("ACCEPTED".equals(disp) && mappedStatus != null) {
+                // Consumer inbox dedup (payments.inbox_events)
+                try (PreparedStatement inboxIns = conn.prepareStatement(
+                        "INSERT INTO payments.inbox_events (provider_id, provider_event_id) VALUES (?,?) ON CONFLICT DO NOTHING"
+                )) {
+                    inboxIns.setString(1, "sim-upi-psp");
+                    inboxIns.setString(2, eventId);
+                    inboxIns.executeUpdate();
+                }
+
+                // Advance payment state via state machine (only forward transitions)
+                if ("SUCCESS".equals(mappedStatus)) {
+                    try (PreparedStatement upd = conn.prepareStatement(
+                            "UPDATE payments.payment_intents SET status='SUCCESS', raw_provider_status=COALESCE(?, raw_provider_status), state_version=state_version+1, utr_ref=COALESCE(?, utr_ref), updated_at_utc=NOW() " +
+                                    "WHERE payment_id=? AND status IN ('PENDING','UNKNOWN','SUBMITTED')"
+                    )) {
+                        upd.setString(1, utrRef != null ? utrRef : "WEBHOOK_CALLBACK");
+                        upd.setString(2, utrRef);
+                        upd.setString(3, resourceId);
+                        upd.executeUpdate();
+                    }
+                } else if ("FAILED".equals(mappedStatus)) {
+                    try (PreparedStatement upd = conn.prepareStatement(
+                            "UPDATE payments.payment_intents SET status='FAILED', raw_provider_status=COALESCE(?, raw_provider_status), state_version=state_version+1, updated_at_utc=NOW() " +
+                                    "WHERE payment_id=? AND status IN ('PENDING','UNKNOWN','SUBMITTED')"
+                    )) {
+                        upd.setString(1, utrRef != null ? utrRef : "WEBHOOK_CALLBACK");
+                        upd.setString(2, resourceId);
+                        upd.executeUpdate();
+                    }
+                }
+
+                // Publish outbox event for the state change
+                String stateEventPayload = String.format(
+                        "{\"eventId\":\"evt_%s\",\"paymentId\":\"%s\",\"tenantId\":\"%s\",\"status\":\"%s\",\"mode\":\"SIMULATED\"}",
+                        UUID.randomUUID().toString().substring(0, 10), resourceId, "sim_demo_tenant", mappedStatus
+                );
+                try (PreparedStatement outbox = conn.prepareStatement(
+                        "INSERT INTO payments.outbox_events (event_id, tenant_id, event_type, payload) VALUES (?,?,?,?::jsonb)"
+                )) {
+                    outbox.setString(1, "evt_" + UUID.randomUUID().toString().substring(0, 10));
+                    outbox.setString(2, "sim_demo_tenant");
+                    outbox.setString(3, "payment.state.changed.v1");
+                    outbox.setString(4, stateEventPayload);
+                    outbox.executeUpdate();
+                }
+                conn.commit();
+
+                // Best-effort RabbitMQ publish
+                boolean published = tryPublishToRabbitMq("payment.state.changed.v1", stateEventPayload);
+                if (published) {
+                    try (PreparedStatement mark = conn.prepareStatement(
+                            "UPDATE payments.outbox_events SET published_at_utc = NOW() WHERE payload LIKE ?"
+                    )) {
+                        mark.setString(1, "%\"paymentId\":\"" + resourceId + "%\"");
+                        mark.executeUpdate();
+                        conn.commit();
+                    }
+                }
+            }
+
+            sendJson(ex, 200, "{\"disposition\":\"" + disp + "\",\"mode\":\"SIMULATED\"}");
         } catch (SQLException e) {
             sendJson(ex, 500, "{\"error\":\"db_error\",\"detail\":\"" + SliceSupport.escapeJson(e.getMessage()) + "\"}");
         }

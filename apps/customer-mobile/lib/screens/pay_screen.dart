@@ -18,6 +18,7 @@ class PayScreen extends StatefulWidget {
 class _PayScreenState extends State<PayScreen> {
   String? _submitOutcome;
   bool _submitting = false;
+  String? _pendingIdempotencyKey; // Persisted across taps for safe retry (AUD-006)
 
   Future<void> _submitSimulatedPayment() async {
     setState(() {
@@ -25,7 +26,10 @@ class _PayScreenState extends State<PayScreen> {
       _submitOutcome = null;
     });
     final client = widget.apiClient ?? PlatformApiClient();
-    final idem = 'mob_${DateTime.now().toUtc().millisecondsSinceEpoch}';
+    // Reuse the same idempotency key across taps so the server's idempotency
+    // check catches retries and prevents duplicate provider submission (AUD-006).
+    final idem = _pendingIdempotencyKey ?? 'mob_${DateTime.now().toUtc().millisecondsSinceEpoch}';
+    _pendingIdempotencyKey = idem;
     try {
       final res = await client.submitPayment(
         tenantId: 'tenant_sim_demo_in',
@@ -41,12 +45,16 @@ class _PayScreenState extends State<PayScreen> {
         _submitOutcome =
             '${res.paymentId} · $label · ${formatInrMinor(res.amountMinor)}${res.idempotentReplay ? ' · replay' : ''}';
         _submitting = false;
+        _pendingIdempotencyKey = null; // cleared on settled response
       });
     } catch (_) {
       if (!mounted) return;
       setState(() {
+        // Do NOT claim "no payment submitted" — the provider may have received it.
+        // Surface UNKNOWN-safe guidance and persist the key for retry.
         _submitOutcome =
-            'Local API offline (:9080) — no payment submitted.';
+            'Response lost — payment may have been submitted. '
+            'Check Activity before retrying. Key retained for safe retry.';
         _submitting = false;
       });
     }

@@ -46,7 +46,7 @@ curl -sf -u "$RMQ_AUTH" -X POST -H 'content-type:application/json' -d '{"routing
 
 "$PYTHON_BIN" platform/local-simulators/simulator_server.py --port 8099 >/dev/null 2>&1 &
 SIM_PID=$!
-BIND_HOST=0.0.0.0 java -cp "$CP" com.finplatform.api.PlatformApiServer >/dev/null 2>&1 &
+BIND_HOST=127.0.0.1 java -cp "$CP" com.finplatform.api.PlatformApiServer >/dev/null 2>&1 &
 API_PID=$!
 
 # Wait for both servers
@@ -73,9 +73,10 @@ PAY1=$(curl -s -o /tmp/p1.json -w "%{http_code}" -X POST -H 'Content-Type: appli
   -d '{"tenant_id":"t_vslice","customer_id":"c_1","idempotency_key":"idem_vs_1","amount_minor":50000}' \
   http://127.0.0.1:8088/api/v1/payments)
 echo "HTTP $PAY1: $(cat /tmp/p1.json)"
-[ "$PAY1" = "201" ]
-grep -q '"status":"SUCCESS"' /tmp/p1.json
+[ "$PAY1" = "202" ]
+grep -q '"status":"PENDING"' /tmp/p1.json
 grep -q '"rmq_published":true' /tmp/p1.json
+VS_PAY_ID=$(python3 -c 'import json; print(json.load(open("/tmp/p1.json"))["payment_id"])')
 echo "Outbox published & routed to RabbitMQ 4.2: PASS"
 
 echo "=== 4. IDEMPOTENT REPLAY (NO DUPLICATE ROW) ==="
@@ -109,7 +110,7 @@ BAD_CODE=$(curl -s -o /dev/null -w "%{http_code}" -X POST \
 echo "Bad HMAC rejected (401): PASS"
 
 TS_NOW=$(date -u +"%Y-%m-%dT%H:%M:%SZ")
-BODY='{"event_id":"evt_vslice_1","resource_id":"pay_1","state_version":2}'
+BODY='{"event_id":"evt_vslice_1","resource_id":"'"$VS_PAY_ID"'","state_version":2}'
 SIG=$(TS_NOW="$TS_NOW" BODY="$BODY" "$PYTHON_BIN" -c '
 import hashlib, hmac, os
 msg = (os.environ["TS_NOW"] + "." + os.environ["BODY"]).encode()
@@ -119,7 +120,7 @@ W1=$(curl -sf -X POST -H "X-Event-Timestamp: $TS_NOW" -H "X-Signature-256: $SIG"
 W2=$(curl -sf -X POST -H "X-Event-Timestamp: $TS_NOW" -H "X-Signature-256: $SIG" -d "$BODY" http://127.0.0.1:8088/api/v1/webhooks/sim-upi-psp)
 echo "$W1" | grep -q '"disposition":"ACCEPTED"'
 echo "$W2" | grep -q '"disposition":"DUPLICATE_IGNORED"'
-BODY_OOO='{"event_id":"evt_vslice_ooo","resource_id":"pay_1","state_version":1}'
+BODY_OOO='{"event_id":"evt_vslice_ooo","resource_id":"'"$VS_PAY_ID"'","state_version":1}'
 SIG_OOO=$(TS_NOW="$TS_NOW" BODY="$BODY_OOO" "$PYTHON_BIN" -c '
 import hashlib, hmac, os
 msg = (os.environ["TS_NOW"] + "." + os.environ["BODY"]).encode()
