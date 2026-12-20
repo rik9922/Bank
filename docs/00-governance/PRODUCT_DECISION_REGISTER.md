@@ -108,3 +108,29 @@ Any proposed change to the following requires a formal **Impact Assessment** and
 ```
 
 Impact assessments must name: affected requirement IDs (`REQUIREMENT_TRACEABILITY.csv`), affected phases (`P00`–`P25`), affected services/contracts, regulatory/security impact, UX/design impact, and rollback/migration cost.
+
+---
+
+## 6. Documentation Template & Versioning Policy
+
+Every Markdown governance, product, regulatory, architecture, integration, security, design, delivery, and research document must include a controlled header block and follow these versioning rules (`P00` Work Package #9):
+
+### Standard Document Header Template
+```markdown
+# <Document Title>
+
+**Document ID:** `<AREA>-<SHORT>-<NNN>` (e.g., `GOV-PDR-001`, `PRD-JRN-001`, `REG-IND-001`, `ARC-CTX-001`, `INT-ADP-001`, `SEC-THR-001`, `DSN-TOK-001`, `DEL-TST-001`, `RES-SRC-001`)  
+**Phase:** `PXX — <Phase name>`  
+**Version:** `MAJOR.MINOR.PATCH`  
+**Status:** `DRAFT` | `IN_REVIEW` | `APPROVED` | `SUPERSEDED`  
+**Baseline / Last updated:** `YYYY-MM-DD`  
+**Owner:** `<Role / team>`  
+**Related PDRs / Requirements:** `PDR-XXX`, `DOM-XXX`
+```
+
+### Versioning Rules
+- **MAJOR** (`2.0.0`): Breaking change to roles, bounded contexts, data authority, financial state machines, regulatory boundaries, or primary navigation (requires a new `PDR-XXX`).
+- **MINOR** (`1.1.0`): Backward-compatible addition of requirements, risks, flows, terms, or phase details.
+- **PATCH** (`1.0.1`): Typo, formatting, link, or clarification fix with no behavioural/scope change.
+- **Supersession:** Do not delete superseded decisions or regulatory snapshots; mark `SUPERSEDED` and cross-link the replacement ID.
+- **Git is the change history:** Commit doc updates with conventional prefixes (`docs(p00):`, `docs(p01):`, etc.) referencing affected IDs.

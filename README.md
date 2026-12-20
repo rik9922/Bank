@@ -50,7 +50,7 @@ The P00 governance baseline is complete under `docs/00-governance/`. Subsequent 
 
 ## Verified Local Environment & Hardware Baseline (AC4 Audit)
 
-**Audited:** `20 December 2026` on `/Users/ritik/Documents/Bank`  
+**Audited:** `20 December 2026` on local macOS workspace (repository root)  
 **Status legend:** `READY` | `GAP` (installed version differs or env unset) | `MISSING / BROKEN` (requires remediation in `P05`) | `NOT CHECKED`
 
 ### Hardware & OS
