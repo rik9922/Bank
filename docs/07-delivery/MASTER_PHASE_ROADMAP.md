@@ -18,7 +18,7 @@
 | `P05` | A | `COMPLETE` (Compose/SQL/CI/seed/docs) | **Java 25.0.5.1 installed**; Docker Desktop pending | `brew reinstall --cask docker-desktop` |
 | `P06` | B | `COMPLETE` (security docs, OpenAPI, realm) | `PENDING` Docker repair | Starts right after Docker runs |
 | `P07`–`P10` | B | `COMPLETE` (standards, FSM, events, AsyncAPI) | `PENDING` `P06` runtime | Simulators & Java 25 services next |
-| `P11`–`P14` | C | Specs in `P01`/`P04`/`P08` | `PENDING` `P06`–`P10` | Customer app + transfers + recharge/bills |
+| `P11`–`P14` | C | Specs in `P01`/`P04`/`P08` | **`P11` Customer App shell live & tested (`flutter test 4/4`); `P12`–`P14` pending backend** | Android/iOS emulators pending `flutter doctor` (`DEP-003`) |
 | `P15`–`P21` | D | Specs in `P01`/`P04` | `PENDING` `P12`–`P14` | Cards, lending, deposits, risk, recon, AI, Admin |
 | `P22`–`P24` | E | Web/portal IA complete | `PENDING` demo apps | Genuine screenshots, portal, full QA |
 | `P25` | F | Approval checklists ready | `PENDING` partner & `G7`/`G8` | Paid/sponsored POC & funded prod infra |

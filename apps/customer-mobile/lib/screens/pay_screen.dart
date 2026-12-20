@@ -1,0 +1,187 @@
+import 'package:material_ui/material_ui.dart';
+
+import '../models/demo_models.dart';
+import '../theme/app_tokens.dart';
+import '../widgets/shared_widgets.dart';
+
+class PayScreen extends StatelessWidget {
+  const PayScreen({super.key});
+
+  void _showUnknownSafetySheet(BuildContext context) {
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: AppColors.bgSurface,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(AppRadius.xl)),
+      ),
+      builder: (ctx) => SafeArea(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(AppSpace.s24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const StatusBadge(status: TxnStatus.unknown),
+              const SizedBox(height: AppSpace.s12),
+              Text(
+                'Timeout after submission is NOT failure',
+                style: Theme.of(ctx).textTheme.titleMedium,
+              ),
+              const SizedBox(height: AppSpace.s8),
+              const Text(
+                'When a bank or PSP times out after receiving your payment request, '
+                'the app marks it Checking status (UNKNOWN) and blocks duplicate retries. '
+                'Authoritative confirmation arrives via webhook, bounded status enquiry, '
+                'or reconciliation (PDR-013).',
+              ),
+              const SizedBox(height: AppSpace.s16),
+              SizedBox(
+                width: double.infinity,
+                child: FilledButton(
+                  onPressed: () => Navigator.of(ctx).pop(),
+                  child: const Text('Got it'),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return ListView(
+      padding: const EdgeInsets.all(AppSpace.s16),
+      children: [
+        Text('Pay & Transfer', style: Theme.of(context).textTheme.titleLarge),
+        const SizedBox(height: AppSpace.s4),
+        Text(
+          'Simulated journeys only — live UPI/IMPS/NEFT/RTGS/BBPS require partner approval.',
+          style: Theme.of(context).textTheme.bodySmall,
+        ),
+        const SizedBox(height: AppSpace.s16),
+        Card(
+          child: Column(
+            children: const [
+              _PayTile(
+                icon: Icons.qr_code_scanner_outlined,
+                title: 'Scan QR / UPI ID',
+                subtitle: 'sim-upi-psp · Sponsor PSP bank gated for live use',
+              ),
+              Divider(),
+              _PayTile(
+                icon: Icons.account_balance_outlined,
+                title: 'Domestic Bank Transfer',
+                subtitle: 'IMPS / NEFT / RTGS · Cooling period enforced',
+              ),
+              Divider(),
+              _PayTile(
+                icon: Icons.people_outline,
+                title: 'Saved Beneficiaries',
+                subtitle: 'Validated payees with cooling-period tracking',
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: AppSpace.s20),
+        Text('Recharge & Bills', style: Theme.of(context).textTheme.titleMedium),
+        const SizedBox(height: AppSpace.s8),
+        Card(
+          child: Column(
+            children: const [
+              _PayTile(
+                icon: Icons.phone_android_outlined,
+                title: 'Mobile Prepaid Recharge',
+                subtitle: '3-tier plan catalogue · Freshness disclosed',
+              ),
+              Divider(),
+              _PayTile(
+                icon: Icons.tv_outlined,
+                title: 'DTH & Postpaid',
+                subtitle: 'sim-telecom-airtel-style (Synthetic feed)',
+              ),
+              Divider(),
+              _PayTile(
+                icon: Icons.receipt_long_outlined,
+                title: 'Utility Bills (Simulated BBPS-style)',
+                subtitle: 'Schema-driven forms · Not live BBPS participation',
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: AppSpace.s20),
+        Card(
+          color: AppColors.infoBg,
+          child: Padding(
+            padding: const EdgeInsets.all(AppSpace.s16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text(
+                  'Safety invariant preview (PDR-013)',
+                  style: TextStyle(
+                    color: AppColors.infoText,
+                    fontWeight: FontWeight.w600,
+                    fontSize: 14,
+                  ),
+                ),
+                const SizedBox(height: AppSpace.s8),
+                const Text(
+                  'Inspect how post-submission timeouts prevent duplicate debits.',
+                  style: TextStyle(color: AppColors.textPrimary, fontSize: 13),
+                ),
+                const SizedBox(height: AppSpace.s12),
+                OutlinedButton(
+                  onPressed: () => _showUnknownSafetySheet(context),
+                  child: const Text('Simulate UNKNOWN timeout guidance'),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _PayTile extends StatelessWidget {
+  const _PayTile({
+    required this.icon,
+    required this.title,
+    required this.subtitle,
+  });
+
+  final IconData icon;
+  final String title;
+  final String subtitle;
+
+  @override
+  Widget build(BuildContext context) {
+    return ListTile(
+      minTileHeight: 64,
+      leading: Icon(icon, color: AppColors.brandPrimary),
+      title: Text(title, style: const TextStyle(fontWeight: FontWeight.w500)),
+      subtitle: Text(subtitle, style: Theme.of(context).textTheme.bodySmall),
+      trailing: Container(
+        padding: const EdgeInsets.symmetric(
+          horizontal: AppSpace.s8,
+          vertical: AppSpace.s4,
+        ),
+        decoration: BoxDecoration(
+          color: AppColors.bgSurfaceSubtle,
+          borderRadius: BorderRadius.circular(AppRadius.xs),
+        ),
+        child: const Text(
+          'SIMULATED',
+          style: TextStyle(
+            color: AppColors.textSecondary,
+            fontSize: 10,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+      ),
+    );
+  }
+}
