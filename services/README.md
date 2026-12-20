@@ -19,7 +19,7 @@ Core backend stack: **Java 25 LTS** (`PDR-023`) + Spring Boot 4.2.x (compatibili
 | `payments` (orchestration + rail adapters) | `payments` | **`P13` Java 25 state machine/idempotency/`UNKNOWN`/refund core implemented & tested (`6/6`); HTTP/DB/rail adapters pending Docker** |
 | `bills-recharge` | `bills_recharge` | `P14` |
 | `cards` | `cards` | `P15` |
-| `lending-origination` / `loan-servicing` / `mandates` | `lending_origination`, `loan_servicing`, `mandates` | `P16` |
+| `lending-origination` / `loan-servicing` / `mandates` | `lending_origination`, `loan_servicing`, `mandates` | **`P16` Java 25 KFS/APR gate, distinct EMIs & mandates core tested (`3/3`)** |
 | `deposits-savings` / `rewards` | `deposits_savings` | `P17` |
 | `risk-compliance` | `risk_compliance` | `P18` |
 | `reconciliation` / `platform-subledger` / `disputes-support` | `reconciliation`, `platform_subledger`, `disputes_support` | **`P19` Java 25 recon engine + dual-control adjustment + balanced commercial subledger tested (`3/3`)** |

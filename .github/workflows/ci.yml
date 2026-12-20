@@ -126,6 +126,20 @@ jobs:
       - name: Test reconciliation & commercial subledger core
         run: mvn -B -f services/reconciliation/pom.xml test
 
+  java-lending:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Java 25 LTS
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "25"
+          cache: maven
+      - name: Test lending origination, distinct EMIs & mandates core
+        run: mvn -B -f services/lending/pom.xml test
+
   flutter-customer-mobile:
     runs-on: ubuntu-latest
     steps:
