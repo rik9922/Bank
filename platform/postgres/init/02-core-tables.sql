@@ -204,3 +204,34 @@ CREATE TABLE IF NOT EXISTS risk_compliance.risk_alerts (
     disposition      TEXT CHECK (disposition IS NULL OR disposition IN ('CLEARED_BY_HUMAN','ESCALATED','CONFIRMED_RISK')),
     created_at_utc   TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
+
+-- P17 Deposits & Savings Goals (partner-held funds ONLY; platform_holds_funds MUST be FALSE per PDR-002)
+CREATE TABLE IF NOT EXISTS deposits_savings.savings_goals (
+    goal_id              TEXT PRIMARY KEY,
+    tenant_id            TEXT NOT NULL,
+    customer_id          TEXT NOT NULL,
+    provider_id          TEXT NOT NULL,
+    title                TEXT NOT NULL,
+    target_minor         BIGINT NOT NULL CHECK (target_minor > 0),
+    contributed_minor    BIGINT NOT NULL CHECK (contributed_minor >= 0),
+    currency             TEXT NOT NULL CHECK (currency = 'INR'),
+    status               TEXT NOT NULL CHECK (status IN ('ACTIVE','PAUSED','ACHIEVED','CLOSED')),
+    platform_holds_funds BOOLEAN NOT NULL CHECK (platform_holds_funds = FALSE),
+    source_timestamp_utc TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS deposits_savings.deposit_references (
+    deposit_ref                 TEXT PRIMARY KEY,
+    tenant_id                   TEXT NOT NULL,
+    customer_id                 TEXT NOT NULL,
+    issuer_provider_id          TEXT NOT NULL,
+    deposit_type                TEXT NOT NULL CHECK (deposit_type IN ('FD','RD','PARTNER_SAVINGS')),
+    principal_minor             BIGINT NOT NULL CHECK (principal_minor > 0),
+    currency                    TEXT NOT NULL CHECK (currency = 'INR'),
+    interest_rate_bps           INT NOT NULL CHECK (interest_rate_bps BETWEEN 1 AND 3000),
+    tenure_days                 INT NOT NULL CHECK (tenure_days > 0),
+    platform_holds_funds        BOOLEAN NOT NULL CHECK (platform_holds_funds = FALSE),
+    early_withdrawal_disclosure TEXT NOT NULL CHECK (length(trim(early_withdrawal_disclosure)) > 0),
+    operating_mode              TEXT NOT NULL CHECK (operating_mode IN ('SIMULATED','SANDBOX','PARTNER_UAT','PRODUCTION')),
+    source_timestamp_utc        TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);

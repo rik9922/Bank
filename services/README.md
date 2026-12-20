@@ -20,7 +20,7 @@ Core backend stack: **Java 25 LTS** (`PDR-023`) + Spring Boot 4.2.x (compatibili
 | `bills-recharge` | `bills_recharge` | `P14` |
 | `cards` | `cards` | **`P15` masked/tokenised issuer refs + `FREEZE_UNKNOWN` in `services/risk-cards/` (`Java 25`, tested)** |
 | `lending-origination` / `loan-servicing` / `mandates` | `lending_origination`, `loan_servicing`, `mandates` | **`P16` Java 25 KFS/APR gate, distinct EMIs & mandates core tested (`3/3`)** |
-| `deposits-savings` / `rewards` | `deposits_savings` | `P17` |
+| `deposits-savings` / `rewards` | `deposits_savings` | **`P17` Java 25 savings goals, partner deposits & idempotent rewards core tested (`3/3`)** |
 | `risk-compliance` | `risk_compliance` | **`P18` deterministic risk rules + reason codes + kill switch in `services/risk-cards/` (`Java 25`, tested)** |
 | `reconciliation` / `platform-subledger` / `disputes-support` | `reconciliation`, `platform_subledger`, `disputes_support` | **`P19` Java 25 recon engine + dual-control adjustment + balanced commercial subledger tested (`3/3`)** |
 | `document-ai` (Python/FastAPI) | `document_ai` | **`P20` Python `3.12` assistive extraction/lineage/fallback core tested (`3/3`); FastAPI & weights pending `OQ-008`** |

@@ -2,7 +2,7 @@
 
 A **multi-institution financial-services technology platform** (India-first starting point) built around domain-driven microservices, a bidirectional partner/API integration platform, event-driven processing, and independent service data ownership.
 
-> **Current Phase:** **`54/54` §41 docs** (`61/61` indexed) + **6 Java 25 cores (`25/25` tests)** + **`P20` Python `3.12` `document-ai` (`3/3` tests)** + **7 fault-injecting local HTTP simulators (`6/6` tests)** + **ALL 3 client apps (`0` vulns)** + **ALL 11 Docker services live** (`~1.06 GiB` RAM) + **16 DB-invariant tables & RabbitMQ 4.2 verified**.  
+> **Current Phase:** **`54/54` §41 docs** (`61/61` indexed) + **7 Java 25 cores (`28/28` tests)** + **`P20` Python `3.12` `document-ai` (`3/3` tests)** + **7 fault-injecting local HTTP simulators (`6/6` tests)** + **ALL 3 client apps (`0` vulns)** + **ALL 11 Docker services live** (`~1.06 GiB` RAM) + **18 DB-invariant tables (`10/10` negative SQL checks) & RabbitMQ 4.2 verified**.  
 > **Operating Mode Baseline:** `SIMULATED` (zero-cash local development using synthetic data only — **no real PII, live funds, or production partner credentials**)  
 > **Human Application Roles:** `CUSTOMER` and `SUPER_ADMIN` only (`PDR-004`). Partner/institutional API consumers use scoped machine identities.
 
