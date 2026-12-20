@@ -1,17 +1,65 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../models/demo_models.dart';
+import '../services/platform_api_client.dart';
 import '../theme/app_tokens.dart';
 import '../widgets/shared_widgets.dart';
 
-class HomeScreen extends StatelessWidget {
-  const HomeScreen({super.key, required this.onNavigateTab});
+class HomeScreen extends StatefulWidget {
+  const HomeScreen({super.key, required this.onNavigateTab, this.apiClient});
 
   final ValueChanged<int> onNavigateTab;
+  final PlatformApiClient? apiClient;
+
+  @override
+  State<HomeScreen> createState() => _HomeScreenState();
+}
+
+class _HomeScreenState extends State<HomeScreen> {
+  CanonicalAccountSnapshot? _liveAccount;
+  String? _syncNotice;
+  bool _loading = false;
+
+  Future<void> _refreshLiveBalance() async {
+    setState(() {
+      _loading = true;
+      _syncNotice = null;
+    });
+    final client = widget.apiClient ?? PlatformApiClient();
+    try {
+      final accounts = await client.fetchCanonicalAccounts();
+      if (!mounted) return;
+      if (accounts.isEmpty) {
+        setState(() {
+          _syncNotice = 'No live accounts returned — showing SIMULATED fixture';
+          _loading = false;
+        });
+        return;
+      }
+      setState(() {
+        _liveAccount = accounts.first;
+        _syncNotice = null;
+        _loading = false;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _syncNotice = 'Local API offline — showing SIMULATED fixture';
+        _loading = false;
+      });
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
     final account = DemoFixtures.primaryAccount;
+    final live = _liveAccount;
+    final maskedNumber = live?.maskedNumber ?? account.maskedNumber;
+    final balanceMinor =
+        live?.availableBalanceMinor ?? account.availableBalanceMinor;
+    final providerLabel = live?.providerId ?? account.providerLabel;
+    final sourceTsLabel =
+        live?.sourceTimestampUtc ?? account.sourceTimestampLabel;
     final unknownItem = DemoFixtures.activity.firstWhere(
       (a) => a.status == TxnStatus.unknown,
     );
@@ -46,7 +94,7 @@ class HomeScreen extends StatelessWidget {
                     const SizedBox(width: AppSpace.s8),
                     Expanded(
                       child: Text(
-                        'Savings · ${account.maskedNumber}',
+                        'Savings · $maskedNumber',
                         style: Theme.of(context).textTheme.labelMedium,
                       ),
                     ),
@@ -59,9 +107,9 @@ class HomeScreen extends StatelessWidget {
                         color: AppColors.brandTint,
                         borderRadius: BorderRadius.circular(AppRadius.xs),
                       ),
-                      child: const Text(
-                        'SIMULATED',
-                        style: TextStyle(
+                      child: Text(
+                        live != null ? 'LIVE APISIX (:9080)' : 'SIMULATED',
+                        style: const TextStyle(
                           color: AppColors.brandPrimary,
                           fontSize: 11,
                           fontWeight: FontWeight.w600,
@@ -72,18 +120,34 @@ class HomeScreen extends StatelessWidget {
                 ),
                 const SizedBox(height: AppSpace.s12),
                 Text(
-                  formatInrMinor(account.availableBalanceMinor),
+                  formatInrMinor(balanceMinor),
                   style: Theme.of(context).textTheme.headlineMedium,
                 ),
                 const SizedBox(height: AppSpace.s4),
                 Text(
-                  'Source: ${account.providerLabel}',
+                  'Source: $providerLabel',
                   style: Theme.of(context).textTheme.bodySmall,
                 ),
                 Text(
-                  'As of ${account.sourceTimestampLabel}',
+                  'As of $sourceTsLabel',
                   style: Theme.of(context).textTheme.bodySmall,
                 ),
+                const SizedBox(height: AppSpace.s8),
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: TextButton.icon(
+                    onPressed: _loading ? null : _refreshLiveBalance,
+                    icon: const Icon(Icons.refresh, size: 16),
+                    label: Text(
+                      _loading ? 'Refreshing...' : 'Refresh live balance',
+                    ),
+                  ),
+                ),
+                if (_syncNotice != null)
+                  Text(
+                    _syncNotice!,
+                    style: Theme.of(context).textTheme.bodySmall,
+                  ),
               ],
             ),
           ),
@@ -96,7 +160,7 @@ class HomeScreen extends StatelessWidget {
               child: _QuickAction(
                 icon: Icons.qr_code_scanner_outlined,
                 label: 'Scan & Pay',
-                onTap: () => onNavigateTab(1),
+                onTap: () => widget.onNavigateTab(1),
               ),
             ),
             const SizedBox(width: AppSpace.s8),
@@ -104,7 +168,7 @@ class HomeScreen extends StatelessWidget {
               child: _QuickAction(
                 icon: Icons.send_outlined,
                 label: 'Transfer',
-                onTap: () => onNavigateTab(1),
+                onTap: () => widget.onNavigateTab(1),
               ),
             ),
             const SizedBox(width: AppSpace.s8),
@@ -112,7 +176,7 @@ class HomeScreen extends StatelessWidget {
               child: _QuickAction(
                 icon: Icons.phone_android_outlined,
                 label: 'Recharge',
-                onTap: () => onNavigateTab(1),
+                onTap: () => widget.onNavigateTab(1),
               ),
             ),
             const SizedBox(width: AppSpace.s8),
@@ -120,7 +184,7 @@ class HomeScreen extends StatelessWidget {
               child: _QuickAction(
                 icon: Icons.receipt_long_outlined,
                 label: 'Bills',
-                onTap: () => onNavigateTab(1),
+                onTap: () => widget.onNavigateTab(1),
               ),
             ),
           ],
@@ -139,7 +203,7 @@ class HomeScreen extends StatelessWidget {
           ),
           child: InkWell(
             borderRadius: BorderRadius.circular(AppRadius.lg),
-            onTap: () => onNavigateTab(3),
+            onTap: () => widget.onNavigateTab(3),
             child: Padding(
               padding: const EdgeInsets.all(AppSpace.s16),
               child: Column(
@@ -188,7 +252,7 @@ class HomeScreen extends StatelessWidget {
               style: Theme.of(context).textTheme.titleMedium,
             ),
             TextButton(
-              onPressed: () => onNavigateTab(3),
+              onPressed: () => widget.onNavigateTab(3),
               child: const Text('View all'),
             ),
           ],

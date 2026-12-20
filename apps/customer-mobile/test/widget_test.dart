@@ -1,8 +1,18 @@
 import 'package:customer_mobile/main.dart';
 import 'package:customer_mobile/models/demo_models.dart';
+import 'package:customer_mobile/screens/home_screen.dart';
 import 'package:customer_mobile/services/platform_api_client.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
+
+class _FakePlatformApiClient extends PlatformApiClient {
+  _FakePlatformApiClient(this.result);
+  final List<CanonicalAccountSnapshot> result;
+
+  @override
+  Future<List<CanonicalAccountSnapshot>> fetchCanonicalAccounts() async =>
+      result;
+}
 
 void main() {
   group('Money formatting (decimal-safe minor units, PDR-013)', () {
@@ -129,6 +139,35 @@ void main() {
         }),
         throwsFormatException,
       );
+    });
+
+    testWidgets('HomeScreen refreshes live balance via PlatformApiClient',
+        (tester) async {
+      final fakeClient = _FakePlatformApiClient(const [
+        CanonicalAccountSnapshot(
+          providerId: 'sim-bank-alpha',
+          accountRef: 'acct_sim_alpha_001',
+          maskedNumber: 'XXXX 4821',
+          availableBalanceMinor: 4250050,
+          currency: 'INR',
+          status: 'ACTIVE',
+          mappingVersion: 'alpha-v1',
+          sourceTimestampUtc: '2026-12-20T00:00:00Z',
+          mode: 'SIMULATED',
+        ),
+      ]);
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: HomeScreen(onNavigateTab: (_) {}, apiClient: fakeClient),
+          ),
+        ),
+      );
+      expect(find.text('₹1,24,500.00'), findsOneWidget);
+      await tester.tap(find.text('Refresh live balance'));
+      await tester.pumpAndSettle();
+      expect(find.text('₹42,500.50'), findsOneWidget);
+      expect(find.text('LIVE APISIX (:9080)'), findsOneWidget);
     });
   });
 }
