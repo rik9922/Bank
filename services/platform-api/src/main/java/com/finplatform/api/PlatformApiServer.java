@@ -199,7 +199,12 @@ public final class PlatformApiServer {
             return;
         }
 
-        String body = new String(ex.getRequestBody().readAllBytes(), StandardCharsets.UTF_8);
+        byte[] bodyBytes = ex.getRequestBody().readNBytes(65_537);
+        if (bodyBytes.length == 0 || bodyBytes.length > 65_536) {
+            sendJson(ex, 413, "{\"error\":\"payload_too_large\"}");
+            return;
+        }
+        String body = new String(bodyBytes, StandardCharsets.UTF_8);
         String tenantId = SliceSupport.extractJsonString(body, "tenant_id");
         String customerId = SliceSupport.extractJsonString(body, "customer_id");
         String idemKey = SliceSupport.extractJsonString(body, "idempotency_key");
@@ -210,6 +215,10 @@ public final class PlatformApiServer {
         }
         if (claims != null && !claims.tenantId().equals(tenantId)) {
             sendJson(ex, 403, "{\"error\":\"tenant_mismatch\"}");
+            return;
+        }
+        if (claims != null && "CUSTOMER".equals(claims.role()) && !claims.subject().equals(customerId)) {
+            sendJson(ex, 403, "{\"error\":\"customer_mismatch\"}");
             return;
         }
 
@@ -332,7 +341,7 @@ public final class PlatformApiServer {
     private void handleGetPayment(HttpExchange ex, String paymentId, JwtVerifier.JwtClaims claims) throws IOException {
         try (Connection conn = openDb();
              PreparedStatement ps = conn.prepareStatement(
-                     "SELECT payment_id, tenant_id, status, raw_provider_status, amount_minor, utr_ref FROM payments.payment_intents WHERE payment_id = ?"
+                     "SELECT payment_id, tenant_id, customer_id, status, raw_provider_status, amount_minor, utr_ref FROM payments.payment_intents WHERE payment_id = ?"
              )) {
             ps.setString(1, paymentId);
             try (ResultSet rs = ps.executeQuery()) {
@@ -341,8 +350,13 @@ public final class PlatformApiServer {
                     return;
                 }
                 String rowTenant = rs.getString("tenant_id");
+                String rowCustomer = rs.getString("customer_id");
                 if (claims != null && !claims.tenantId().equals(rowTenant)) {
                     sendJson(ex, 403, "{\"error\":\"tenant_mismatch\"}");
+                    return;
+                }
+                if (claims != null && "CUSTOMER".equals(claims.role()) && !claims.subject().equals(rowCustomer)) {
+                    sendJson(ex, 403, "{\"error\":\"customer_mismatch\"}");
                     return;
                 }
                 String utr = rs.getString("utr_ref");
@@ -364,13 +378,19 @@ public final class PlatformApiServer {
     private void handleListPayments(HttpExchange ex, JwtVerifier.JwtClaims claims) throws IOException {
         StringBuilder sb = new StringBuilder("{\"mode\":\"SIMULATED\",\"payments\":[");
         boolean first = true;
+        boolean customerScoped = claims != null && "CUSTOMER".equals(claims.role());
         String sql = claims == null
                 ? "SELECT payment_id, tenant_id, status, raw_provider_status, amount_minor, utr_ref FROM payments.payment_intents ORDER BY updated_at_utc DESC LIMIT 50"
-                : "SELECT payment_id, tenant_id, status, raw_provider_status, amount_minor, utr_ref FROM payments.payment_intents WHERE tenant_id = ? ORDER BY updated_at_utc DESC LIMIT 50";
+                : customerScoped
+                    ? "SELECT payment_id, tenant_id, status, raw_provider_status, amount_minor, utr_ref FROM payments.payment_intents WHERE tenant_id = ? AND customer_id = ? ORDER BY updated_at_utc DESC LIMIT 50"
+                    : "SELECT payment_id, tenant_id, status, raw_provider_status, amount_minor, utr_ref FROM payments.payment_intents WHERE tenant_id = ? ORDER BY updated_at_utc DESC LIMIT 50";
         try (Connection conn = openDb();
              PreparedStatement ps = conn.prepareStatement(sql)) {
             if (claims != null) {
                 ps.setString(1, claims.tenantId());
+                if (customerScoped) {
+                    ps.setString(2, claims.subject());
+                }
             }
             try (ResultSet rs = ps.executeQuery()) {
             while (rs.next()) {
