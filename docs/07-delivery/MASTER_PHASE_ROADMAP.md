@@ -19,6 +19,6 @@
 | `P06` | B | `COMPLETE` (security docs, OpenAPI, realm) | **`identity-access` Java 25 domain/policy/audit core implemented & tested; HTTP/DB/Keycloak pending Docker** | Starts full container wiring after Docker Desktop repair |
 | `P07`–`P10` | B | `COMPLETE` (standards, FSM, events, AsyncAPI) | **`partner-catalogue` Java 25 core (`4-axis`, canonical mapper, LKG sync, `3/3` tests) passing; DB/HTTP/webhook pending Docker** | Compose runtime pending Docker Desktop repair |
 | `P11`–`P14` | C | Specs in `P01`/`P04`/`P08` | **`P11` Flutter shell (`4/4` tests) & `P13` Java 25 payments core (`6/6` tests) passing; DB/rail adapters pending Docker** | Android/iOS emulators pending `flutter doctor` (`DEP-003`) |
-| `P15`–`P21` | D | Specs in `P01`/`P04` | **`P21` `apps/super-admin/` React+TS+Vite shell built (`tsc` + `vite build` clean); `P15`–`P20` services pending** | Backend API wiring pending Docker repair |
+| `P15`–`P21` | D | Specs in `P01`/`P04` | **`P19` Java 25 recon/subledger (`3/3` tests) & `P21` `apps/super-admin/` (`tsc`+`vite build` clean); `P15`–`P18`/`P20` pending** | Backend API wiring pending Docker repair |
 | `P22`–`P24` | E | Web/portal IA complete | `PENDING` demo apps | Genuine screenshots, portal, full QA |
 | `P25` | F | Approval checklists ready | `PENDING` partner & `G7`/`G8` | Paid/sponsored POC & funded prod infra |

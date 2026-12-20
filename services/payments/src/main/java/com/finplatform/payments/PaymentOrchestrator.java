@@ -111,8 +111,11 @@ public final class PaymentOrchestrator {
                 original.providerId(), original.money(), PaymentStatus.REFUND_PENDING,
                 "REFUND_INITIATED", "v1", 1, null, original.paymentId(), Instant.now()
         );
+        String raceWinner = byIdem.putIfAbsent(key, refundId);
+        if (raceWinner != null) {
+            return byId.get(raceWinner);
+        }
         byId.put(refundId, refund);
-        byIdem.put(key, refundId);
         return refund;
     }
 

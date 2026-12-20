@@ -112,6 +112,20 @@ jobs:
       - name: Test partner lifecycle, canonical mapping & catalogue sync core
         run: mvn -B -f services/partner-catalogue/pom.xml test
 
+  java-reconciliation:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Java 25 LTS
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "25"
+          cache: maven
+      - name: Test reconciliation & commercial subledger core
+        run: mvn -B -f services/reconciliation/pom.xml test
+
   flutter-customer-mobile:
     runs-on: ubuntu-latest
     steps:

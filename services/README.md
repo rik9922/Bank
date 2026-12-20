@@ -22,6 +22,6 @@ Core backend stack: **Java 25 LTS** (`PDR-023`) + Spring Boot 4.2.x (compatibili
 | `lending-origination` / `loan-servicing` / `mandates` | `lending_origination`, `loan_servicing`, `mandates` | `P16` |
 | `deposits-savings` / `rewards` | `deposits_savings` | `P17` |
 | `risk-compliance` | `risk_compliance` | `P18` |
-| `reconciliation` / `platform-subledger` / `disputes-support` | `reconciliation`, `platform_subledger`, `disputes_support` | `P19` |
+| `reconciliation` / `platform-subledger` / `disputes-support` | `reconciliation`, `platform_subledger`, `disputes_support` | **`P19` Java 25 recon engine + dual-control adjustment + balanced commercial subledger tested (`3/3`)** |
 | `document-ai` (Python/FastAPI) | `document_ai` | `P20` |
 | `notifications-activity` / `workflow` / `reporting` | `notifications_activity`, `workflow`, `reporting` | `P09`, `P11`, `P21` |
