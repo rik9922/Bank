@@ -1,5 +1,6 @@
 import 'package:customer_mobile/main.dart';
 import 'package:customer_mobile/models/demo_models.dart';
+import 'package:customer_mobile/services/platform_api_client.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -83,6 +84,51 @@ void main() {
       await tester.tap(find.text('Revoke'));
       await tester.pumpAndSettle();
       expect(find.text('Session revoked'), findsOneWidget);
+    });
+  });
+
+  group('CanonicalAccountSnapshot parser (ACC-001 / PDR-013)', () {
+    test('parses valid canonical integer minor units and source timestamp', () {
+      final snap = CanonicalAccountSnapshot.fromJson({
+        'provider_id': 'sim-bank-alpha',
+        'account_ref': 'acct_sim_alpha_001',
+        'masked_number': 'XXXX 4821',
+        'available_balance_minor': 4250050,
+        'currency': 'INR',
+        'status': 'ACTIVE',
+        'mapping_version': 'alpha-v1',
+        'source_timestamp_utc': '2026-12-20T00:00:00Z',
+        'mode': 'SIMULATED',
+      });
+      expect(snap.availableBalanceMinor, 4250050);
+      expect(formatInrMinor(snap.availableBalanceMinor), '₹42,500.50');
+    });
+
+    test('rejects unmasked account, float balance, and missing timestamp', () {
+      expect(
+        () => CanonicalAccountSnapshot.fromJson({
+          'masked_number': '123456789012',
+          'available_balance_minor': 1000,
+          'source_timestamp_utc': '2026-12-20T00:00:00Z',
+        }),
+        throwsFormatException,
+      );
+      expect(
+        () => CanonicalAccountSnapshot.fromJson({
+          'masked_number': 'XXXX 4821',
+          'available_balance_minor': 12.34,
+          'source_timestamp_utc': '2026-12-20T00:00:00Z',
+        }),
+        throwsFormatException,
+      );
+      expect(
+        () => CanonicalAccountSnapshot.fromJson({
+          'masked_number': 'XXXX 4821',
+          'available_balance_minor': 1000,
+          'source_timestamp_utc': '',
+        }),
+        throwsFormatException,
+      );
     });
   });
 }

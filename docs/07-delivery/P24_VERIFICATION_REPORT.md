@@ -20,7 +20,7 @@
 | Java 25 LTS (`11` modules) | Maven + JUnit `5.11.4` | **47/47 PASS** | `identity-access` (`8`), `payments` (`6`), `partner-catalogue` (`3`), `reconciliation` (`3`), `lending` (`3`), `risk-cards` (`2`), `deposits-savings` (`3`), `webhook-gateway` (`3`), `bills-recharge` (`3`), `accounts` (`3`), `platform-api` (`10`: `SliceSupport`, `JwtVerifier`, `JwksKeyLoader`, `ApiAuthPolicy`) |
 | Python 3.12 (`document-ai`) | `unittest` | **3/3 PASS** | MIME/size validation, SHA-256 lineage, review flags, `FALLBACK_MANUAL_QUEUE` |
 | Python 3.12 (`local-simulators`) | HTTP integration `unittest` | **6/6 PASS** | All 7 providers, alpha/beta schemas, idempotency, `timeout_before_submit`, `timeout_after_submit` (`504 UNKNOWN`), `429`/`503`, dup/out-of-order callbacks, stale/price-diff catalogue, masked card `FREEZE_UNKNOWN`, KFS `409` gate |
-| Flutter Mobile | `flutter analyze` + `flutter test` | **4/4 PASS** | `No issues found!`, `package:material_ui/material_ui.dart`, Territory B tokens |
+| Flutter Mobile | `flutter analyze` + `flutter test` | **6/6 PASS** | `No issues found!`, `package:material_ui/material_ui.dart`, Territory B tokens, `PlatformApiClient` |
 | Web Apps (`3` apps) | `tsc`/Vite/Next.js build + `npm audit` | **3/3 BUILD OK** | `super-admin`, `public-website` (`next@16.5.3` Turbopack), `partner-portal-later` (`0` vulnerabilities across all three) |
 | Live PostgreSQL (`pgvector:pg17`) | [verify-live-infra.sh](../../scripts/verify-live-infra.sh) | **14/14 PASS** | `29` schemas, `22` core invariant tables, all `14` negative SQL violations rejected |
 | Live RabbitMQ `4.2` | Publish/consume HTTP API smoke | **PASS** | `finplatform.events` durable topic exchange routed & consumed payload matched |
@@ -29,7 +29,7 @@
 | Live Vertical Slice | [verify-vertical-slice.sh](../../scripts/verify-vertical-slice.sh) | **8/8 PASS** | `APISIX:9080→HTTP:8088→PG:5433→RMQ4.2→Simulators`, `202 UNKNOWN`, HMAC `401`/dedup/OOO, `2` committed outbox rows, CORS `204` |
 | Keycloak OIDC Realm | [verify-oidc-realm.sh](../../scripts/verify-oidc-realm.sh) | **PASS** | `2` human roles, PKCE `S256`, ROPC disabled, refresh rotation on, live `RS256` JWKS |
 
-**Total automated tests passing:** **60/60** (`47` Java 25 + `3` Python `document-ai` + `6` Python simulators + `4` Flutter) + **14/14** negative SQL checks + **1** live DR restore drill + **7/7** live vertical slice checks + **OIDC/JWKS** verification.
+**Total automated tests passing:** **62/62** (`47` Java 25 + `3` Python `document-ai` + `6` Python simulators + `6` Flutter) + **14/14** negative SQL checks + **1** live DR restore drill + **8/8** live vertical slice checks + **OIDC/JWKS** verification.
 
 ---
 
