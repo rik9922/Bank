@@ -1,8 +1,11 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../services/platform_api_client.dart';
 import '../theme/app_tokens.dart';
 import '../widgets/shared_widgets.dart';
 import 'activity_screen.dart';
+import 'accounts_screen.dart';
+import 'beneficiaries_screen.dart';
 import 'home_screen.dart';
 import 'pay_screen.dart';
 import 'profile_screen.dart';
@@ -19,6 +22,8 @@ class CustomerShellScreen extends StatefulWidget {
 class _CustomerShellScreenState extends State<CustomerShellScreen> {
   int _selectedIndex = 0;
 
+  final PlatformApiClient _apiClient = PlatformApiClient();
+
   static const _tabs = <({String label, IconData icon, IconData activeIcon})>[
     (label: 'Home', icon: Icons.home_outlined, activeIcon: Icons.home),
     (label: 'Pay', icon: Icons.payments_outlined, activeIcon: Icons.payments),
@@ -34,9 +39,27 @@ class _CustomerShellScreenState extends State<CustomerShellScreen> {
   @override
   Widget build(BuildContext context) {
     final screens = <Widget>[
-      HomeScreen(onNavigateTab: _selectTab),
-      const PayScreen(),
-      const ServicesScreen(),
+      HomeScreen(onNavigateTab: _selectTab, apiClient: _apiClient),
+      PayScreen(
+        apiClient: _apiClient,
+        onNavigateToBeneficiaries: () => Navigator.of(context).push(
+          MaterialPageRoute(
+            builder: (_) => const BeneficiariesScreen(),
+          ),
+        ),
+      ),
+      ServicesScreen(
+        onNavigateToAccounts: () => Navigator.of(context).push(
+          MaterialPageRoute(
+            builder: (_) => AccountsScreen(apiClient: _apiClient),
+          ),
+        ),
+        onNavigateToBeneficiaries: () => Navigator.of(context).push(
+          MaterialPageRoute(
+            builder: (_) => const BeneficiariesScreen(),
+          ),
+        ),
+      ),
       const ActivityScreen(),
       const ProfileScreen(),
     ];

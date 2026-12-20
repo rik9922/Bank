@@ -83,8 +83,15 @@ env/
 .mypy_cache/
 .ruff_cache/
 *.egg-info/
-models/
+# ML / AI model weights (binary, large files) — narrow scope, NOT project source
+**/*.bin
+**/*.safetensors
+**/*.gguf
+**/*.onnx
+**/*.pt
+**/*.pth
 weights/
+**/weights/**
 
 # Local synthetic documents, generated seeds & uploads (never real customer KYC)
 uploads/

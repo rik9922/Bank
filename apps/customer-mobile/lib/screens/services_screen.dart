@@ -4,7 +4,14 @@ import '../models/demo_models.dart';
 import '../theme/app_tokens.dart';
 
 class ServicesScreen extends StatelessWidget {
-  const ServicesScreen({super.key});
+  const ServicesScreen({
+    super.key,
+    this.onNavigateToAccounts,
+    this.onNavigateToBeneficiaries,
+  });
+
+  final VoidCallback? onNavigateToAccounts;
+  final VoidCallback? onNavigateToBeneficiaries;
 
   @override
   Widget build(BuildContext context) {
@@ -20,13 +27,14 @@ class ServicesScreen extends StatelessWidget {
         const SizedBox(height: AppSpace.s16),
         Card(
           child: Column(
-            children: const [
+            children: [
               _ServiceTile(
                 icon: Icons.account_balance_outlined,
                 title: 'Accounts & Statements',
                 subtitle: 'Partner CBS-sourced snapshots & masked references',
                 badge: 'SIMULATED',
                 enabled: true,
+                onTap: onNavigateToAccounts,
               ),
               Divider(),
               _ServiceTile(
@@ -102,6 +110,7 @@ class _ServiceTile extends StatelessWidget {
     required this.subtitle,
     required this.badge,
     required this.enabled,
+    this.onTap,
   });
 
   final IconData icon;
@@ -109,33 +118,38 @@ class _ServiceTile extends StatelessWidget {
   final String subtitle;
   final String badge;
   final bool enabled;
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
-    return ListTile(
-      minTileHeight: 64,
-      enabled: enabled,
-      leading: Icon(
-        icon,
-        color: enabled ? AppColors.brandPrimary : AppColors.textMuted,
-      ),
-      title: Text(title, style: const TextStyle(fontWeight: FontWeight.w500)),
-      subtitle: Text(subtitle, style: Theme.of(context).textTheme.bodySmall),
-      trailing: Container(
-        padding: const EdgeInsets.symmetric(
-          horizontal: AppSpace.s8,
-          vertical: AppSpace.s4,
+    return InkWell(
+      onTap: enabled && onTap != null ? onTap : null,
+      borderRadius: BorderRadius.circular(AppRadius.md),
+      child: ListTile(
+        minTileHeight: 64,
+        enabled: enabled,
+        leading: Icon(
+          icon,
+          color: enabled ? AppColors.brandPrimary : AppColors.textMuted,
         ),
-        decoration: BoxDecoration(
-          color: enabled ? AppColors.brandTint : AppColors.bgSurfaceSubtle,
-          borderRadius: BorderRadius.circular(AppRadius.xs),
-        ),
-        child: Text(
-          badge,
-          style: TextStyle(
-            color: enabled ? AppColors.brandPrimary : AppColors.textMuted,
-            fontSize: 10,
-            fontWeight: FontWeight.w600,
+        title: Text(title, style: const TextStyle(fontWeight: FontWeight.w500)),
+        subtitle: Text(subtitle, style: Theme.of(context).textTheme.bodySmall),
+        trailing: Container(
+          padding: const EdgeInsets.symmetric(
+            horizontal: AppSpace.s8,
+            vertical: AppSpace.s4,
+          ),
+          decoration: BoxDecoration(
+            color: enabled ? AppColors.brandTint : AppColors.bgSurfaceSubtle,
+            borderRadius: BorderRadius.circular(AppRadius.xs),
+          ),
+          child: Text(
+            badge,
+            style: TextStyle(
+              color: enabled ? AppColors.brandPrimary : AppColors.textMuted,
+              fontSize: 10,
+              fontWeight: FontWeight.w600,
+            ),
           ),
         ),
       ),

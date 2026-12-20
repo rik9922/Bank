@@ -6,9 +6,10 @@ import '../theme/app_tokens.dart';
 import '../widgets/shared_widgets.dart';
 
 class PayScreen extends StatefulWidget {
-  const PayScreen({super.key, this.apiClient});
+  const PayScreen({super.key, this.apiClient, this.onNavigateToBeneficiaries});
 
   final PlatformApiClient? apiClient;
+  final VoidCallback? onNavigateToBeneficiaries;
 
   @override
   State<PayScreen> createState() => _PayScreenState();
@@ -108,7 +109,7 @@ class _PayScreenState extends State<PayScreen> {
         const SizedBox(height: AppSpace.s16),
         Card(
           child: Column(
-            children: const [
+            children: [
               _PayTile(
                 icon: Icons.qr_code_scanner_outlined,
                 title: 'Scan QR / UPI ID',
@@ -125,6 +126,7 @@ class _PayScreenState extends State<PayScreen> {
                 icon: Icons.people_outline,
                 title: 'Saved Beneficiaries',
                 subtitle: 'Validated payees with cooling-period tracking',
+                onTap: widget.onNavigateToBeneficiaries,
               ),
             ],
           ),
@@ -134,7 +136,7 @@ class _PayScreenState extends State<PayScreen> {
         const SizedBox(height: AppSpace.s8),
         Card(
           child: Column(
-            children: const [
+            children: [
               _PayTile(
                 icon: Icons.phone_android_outlined,
                 title: 'Mobile Prepaid Recharge',
@@ -216,34 +218,40 @@ class _PayTile extends StatelessWidget {
     required this.icon,
     required this.title,
     required this.subtitle,
+    this.onTap,
   });
 
   final IconData icon;
   final String title;
   final String subtitle;
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
-    return ListTile(
-      minTileHeight: 64,
-      leading: Icon(icon, color: AppColors.brandPrimary),
-      title: Text(title, style: const TextStyle(fontWeight: FontWeight.w500)),
-      subtitle: Text(subtitle, style: Theme.of(context).textTheme.bodySmall),
-      trailing: Container(
-        padding: const EdgeInsets.symmetric(
-          horizontal: AppSpace.s8,
-          vertical: AppSpace.s4,
-        ),
-        decoration: BoxDecoration(
-          color: AppColors.bgSurfaceSubtle,
-          borderRadius: BorderRadius.circular(AppRadius.xs),
-        ),
-        child: const Text(
-          'SIMULATED',
-          style: TextStyle(
-            color: AppColors.textSecondary,
-            fontSize: 10,
-            fontWeight: FontWeight.w600,
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(AppRadius.md),
+      child: ListTile(
+        minTileHeight: 64,
+        leading: Icon(icon, color: AppColors.brandPrimary),
+        title: Text(title, style: const TextStyle(fontWeight: FontWeight.w500)),
+        subtitle: Text(subtitle, style: Theme.of(context).textTheme.bodySmall),
+        trailing: Container(
+          padding: const EdgeInsets.symmetric(
+            horizontal: AppSpace.s8,
+            vertical: AppSpace.s4,
+          ),
+          decoration: BoxDecoration(
+            color: AppColors.bgSurfaceSubtle,
+            borderRadius: BorderRadius.circular(AppRadius.xs),
+          ),
+          child: const Text(
+            'SIMULATED',
+            style: TextStyle(
+              color: AppColors.textSecondary,
+              fontSize: 10,
+              fontWeight: FontWeight.w600,
+            ),
           ),
         ),
       ),
