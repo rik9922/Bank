@@ -33,4 +33,12 @@ class SliceSupportTest {
         assertFalse(SliceSupport.verifyHmacConstantTime("sim_secret", ts, body, sig.substring(0, 62) + "ff"));
         assertFalse(SliceSupport.verifyHmacConstantTime("wrong", ts, body, sig));
     }
+
+    @Test
+    void allowsOnlyLocalhostDevOriginsForCors() {
+        assertTrue(SliceSupport.isAllowedLocalOrigin("http://localhost:5173"));
+        assertTrue(SliceSupport.isAllowedLocalOrigin("http://127.0.0.1:5175"));
+        assertFalse(SliceSupport.isAllowedLocalOrigin("https://evil.example"));
+        assertFalse(SliceSupport.isAllowedLocalOrigin("http://localhost:8080"));
+    }
 }

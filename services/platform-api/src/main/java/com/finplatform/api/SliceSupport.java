@@ -83,6 +83,11 @@ public final class SliceSupport {
         );
     }
 
+    public static boolean isAllowedLocalOrigin(String origin) {
+        if (origin == null || origin.isBlank()) return false;
+        return origin.matches("^http://(localhost|127\\.0\\.0\\.1):517[0-9]$");
+    }
+
     /** Maps sim-bank-beta (camelCase) account JSON fragment into identical canonical JSON object. */
     public static String canonicalizeBetaAccount(String json) {
         String rawState = extractJsonString(json, "statusCode");

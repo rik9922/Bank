@@ -65,7 +65,28 @@ public final class PlatformApiServer {
         return DriverManager.getConnection(dbUrl, dbUser, dbPass);
     }
 
+    private void applyCors(HttpExchange ex) {
+        String origin = ex.getRequestHeaders().getFirst("Origin");
+        if (SliceSupport.isAllowedLocalOrigin(origin)) {
+            ex.getResponseHeaders().set("Access-Control-Allow-Origin", origin);
+            ex.getResponseHeaders().set("Vary", "Origin");
+            ex.getResponseHeaders().set("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
+            ex.getResponseHeaders().set("Access-Control-Allow-Headers", "Content-Type, X-Event-Timestamp, X-Signature-256");
+        }
+    }
+
+    private boolean handlePreflight(HttpExchange ex) throws IOException {
+        applyCors(ex);
+        if ("OPTIONS".equals(ex.getRequestMethod())) {
+            ex.sendResponseHeaders(204, -1);
+            ex.close();
+            return true;
+        }
+        return false;
+    }
+
     private void sendJson(HttpExchange ex, int status, String json) throws IOException {
+        applyCors(ex);
         byte[] out = (json + "\n").getBytes(StandardCharsets.UTF_8);
         ex.getResponseHeaders().set("Content-Type", "application/json; charset=utf-8");
         ex.getResponseHeaders().set("X-Platform-Mode", "SIMULATED");
@@ -76,6 +97,7 @@ public final class PlatformApiServer {
     }
 
     private void handleHealth(HttpExchange ex) throws IOException {
+        if (handlePreflight(ex)) return;
         try (Connection c = openDb();
              PreparedStatement ps = c.prepareStatement(
                      "SELECT count(*) FROM information_schema.tables WHERE table_schema NOT IN ('pg_catalog','information_schema','public')"
@@ -90,6 +112,7 @@ public final class PlatformApiServer {
     }
 
     private void handleSimAccounts(HttpExchange ex) throws IOException {
+        if (handlePreflight(ex)) return;
         try {
             var alphaReq = HttpRequest.newBuilder(URI.create(simBaseUrl + "/providers/sim-bank-alpha/accounts"))
                     .timeout(Duration.ofSeconds(3)).GET().build();
@@ -111,8 +134,13 @@ public final class PlatformApiServer {
     }
 
     private void handlePayments(HttpExchange ex) throws IOException {
+        if (handlePreflight(ex)) return;
         String method = ex.getRequestMethod();
         String path = ex.getRequestURI().getPath();
+        if ("GET".equals(method) && "/api/v1/payments".equals(path)) {
+            handleListPayments(ex);
+            return;
+        }
         if ("GET".equals(method) && path.startsWith("/api/v1/payments/")) {
             String paymentId = path.substring("/api/v1/payments/".length());
             handleGetPayment(ex, paymentId);
@@ -276,7 +304,65 @@ public final class PlatformApiServer {
         }
     }
 
+    private void handleListPayments(HttpExchange ex) throws IOException {
+        StringBuilder sb = new StringBuilder("{\"mode\":\"SIMULATED\",\"payments\":[");
+        boolean first = true;
+        try (Connection conn = openDb();
+             PreparedStatement ps = conn.prepareStatement(
+                     "SELECT payment_id, tenant_id, status, raw_provider_status, amount_minor, utr_ref FROM payments.payment_intents ORDER BY updated_at_utc DESC LIMIT 50"
+             );
+             ResultSet rs = ps.executeQuery()) {
+            while (rs.next()) {
+                if (!first) sb.append(',');
+                first = false;
+                String utr = rs.getString("utr_ref");
+                sb.append(String.format(
+                        "{\"payment_id\":\"%s\",\"tenant_id\":\"%s\",\"status\":\"%s\",\"raw_provider_status\":\"%s\",\"amount_minor\":%d,\"utr_ref\":%s}",
+                        SliceSupport.escapeJson(rs.getString("payment_id")),
+                        SliceSupport.escapeJson(rs.getString("tenant_id")),
+                        SliceSupport.escapeJson(rs.getString("status")),
+                        SliceSupport.escapeJson(rs.getString("raw_provider_status")),
+                        rs.getLong("amount_minor"),
+                        utr == null ? "null" : "\"" + SliceSupport.escapeJson(utr) + "\""
+                ));
+            }
+            sb.append("]}");
+            sendJson(ex, 200, sb.toString());
+        } catch (SQLException e) {
+            sendJson(ex, 500, "{\"error\":\"db_error\"}");
+        }
+    }
+
+    private void handleWebhookDeliveries(HttpExchange ex) throws IOException {
+        if (handlePreflight(ex)) return;
+        StringBuilder sb = new StringBuilder("{\"mode\":\"SIMULATED\",\"deliveries\":[");
+        boolean first = true;
+        try (Connection conn = openDb();
+             PreparedStatement ps = conn.prepareStatement(
+                     "SELECT provider_id, event_id, resource_id, state_version, disposition FROM webhook_gateway.webhook_deliveries ORDER BY received_at_utc DESC LIMIT 50"
+             );
+             ResultSet rs = ps.executeQuery()) {
+            while (rs.next()) {
+                if (!first) sb.append(',');
+                first = false;
+                sb.append(String.format(
+                        "{\"provider_id\":\"%s\",\"event_id\":\"%s\",\"resource_id\":\"%s\",\"state_version\":%d,\"disposition\":\"%s\"}",
+                        SliceSupport.escapeJson(rs.getString("provider_id")),
+                        SliceSupport.escapeJson(rs.getString("event_id")),
+                        SliceSupport.escapeJson(rs.getString("resource_id")),
+                        rs.getInt("state_version"),
+                        SliceSupport.escapeJson(rs.getString("disposition"))
+                ));
+            }
+            sb.append("]}");
+            sendJson(ex, 200, sb.toString());
+        } catch (SQLException e) {
+            sendJson(ex, 500, "{\"error\":\"db_error\"}");
+        }
+    }
+
     private void handleWebhook(HttpExchange ex) throws IOException {
+        if (handlePreflight(ex)) return;
         if (!"POST".equals(ex.getRequestMethod())) {
             sendJson(ex, 405, "{\"error\":\"method_not_allowed\"}");
             return;
@@ -362,6 +448,7 @@ public final class PlatformApiServer {
         server.createContext("/api/v1/sim/accounts", app::handleSimAccounts);
         server.createContext("/api/v1/payments", app::handlePayments);
         server.createContext("/api/v1/webhooks/sim-upi-psp", app::handleWebhook);
+        server.createContext("/api/v1/webhooks/deliveries", app::handleWebhookDeliveries);
         server.start();
         System.out.println("PlatformApiServer (SIMULATED) listening on http://127.0.0.1:" + port);
     }

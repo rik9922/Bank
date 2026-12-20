@@ -24,6 +24,25 @@ export function App() {
   const [approvalMsg, setApprovalMsg] = useState<string>('');
   const [revealReason, setRevealReason] = useState('');
   const [revealed, setRevealed] = useState(false);
+  const [liveStatus, setLiveStatus] = useState<string>('Fixture mode (local API not queried)');
+
+  const handleCheckLiveApi = async () => {
+    try {
+      const [hResp, pResp] = await Promise.all([
+        fetch('http://127.0.0.1:8088/api/v1/health'),
+        fetch('http://127.0.0.1:8088/api/v1/payments'),
+      ]);
+      if (!hResp.ok || !pResp.ok) {
+        setLiveStatus(`Live API unreachable (HTTP ${hResp.status}/${pResp.status}) — showing SIMULATED fixture.`);
+        return;
+      }
+      const h = (await hResp.json()) as { db_tables?: number };
+      const p = (await pResp.json()) as { payments?: unknown[] };
+      setLiveStatus(`LIVE LOCAL API OK · ${h.db_tables ?? '?'} DB tables · ${p.payments?.length ?? 0} payments persisted`);
+    } catch {
+      setLiveStatus('Live API offline (:8088) — showing SIMULATED fixture.');
+    }
+  };
 
   const handleApprove = (initiator: string) => {
     if (currentAdmin === initiator) {
@@ -77,6 +96,10 @@ export function App() {
                 <option value="usr_sim_admin_001">usr_sim_admin_001 (maker)</option>
                 <option value="usr_sim_admin_002">usr_sim_admin_002 (approver)</option>
               </select>
+              <button type="button" className="btn" onClick={handleCheckLiveApi}>
+                Check Live API (:8088)
+              </button>
+              <span className="muted" role="status">{liveStatus}</span>
             </div>
           </header>
 

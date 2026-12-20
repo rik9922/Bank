@@ -33,9 +33,9 @@ if grep -rnE '(gho_[A-Za-z0-9]{20,}|ghp_[A-Za-z0-9]{20,}|sk-[A-Za-z0-9]{20,}|AKI
 fi
 echo "Secret pattern scan: CLEAN"
 
-echo "=== [3/6] ALL 10 JAVA 25 SERVICES ==="
+echo "=== [3/6] ALL 11 JAVA 25 MODULES ==="
 JAVA_TOTAL=0
-for svc in identity-access payments partner-catalogue reconciliation lending risk-cards deposits-savings webhook-gateway bills-recharge accounts; do
+for svc in identity-access payments partner-catalogue reconciliation lending risk-cards deposits-savings webhook-gateway bills-recharge accounts platform-api; do
   mvn -q -f "services/$svc/pom.xml" test
   n=$(grep -h -oE 'tests="[0-9]+"' "services/$svc/target/surefire-reports/"TEST-*.xml | head -n1 | grep -oE '[0-9]+')
   echo "  $svc: $n pass"
@@ -56,9 +56,10 @@ for web in super-admin public-website partner-portal-later; do
 done
 
 if [ "$RUN_LIVE" -eq 1 ]; then
-  echo "=== [6/6] LIVE INFRA, DB/MQ INVARIANTS & DR BACKUP/RESTORE DRILL ==="
+  echo "=== [6/6] LIVE INFRA, DB/MQ INVARIANTS, DR DRILL & VERTICAL SLICE ==="
   ./scripts/verify-live-infra.sh
   ./scripts/drill-backup-restore.sh
+  ./scripts/verify-vertical-slice.sh
   for url in \
     "http://localhost:9080/healthz" \
     "http://localhost:8081/realms/finplatform-simulated/.well-known/openid-configuration" \

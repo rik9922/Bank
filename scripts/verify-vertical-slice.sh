@@ -121,5 +121,16 @@ echo "$W1" | grep -q '"disposition":"ACCEPTED"'
 echo "$W2" | grep -q '"disposition":"DUPLICATE_IGNORED"'
 echo "Signed webhook ACCEPTED + duplicate DUPLICATE_IGNORED: PASS"
 
+echo "=== 7. OPS LIST ENDPOINTS, OUTBOX COMMITTED & LOCALHOST CORS PREFLIGHT ==="
+curl -sf http://127.0.0.1:8088/api/v1/payments | grep -q '"status":"UNKNOWN"'
+curl -sf http://127.0.0.1:8088/api/v1/webhooks/deliveries | grep -q '"event_id":"evt_vslice_1"'
+PUB_COUNT=$(docker exec finplatform-local-postgres-1 psql -U platform_local -d platform_dev -tAc \
+  "SELECT count(*) FROM payments.outbox_events WHERE tenant_id='t_vslice' AND published_at_utc IS NOT NULL;")
+echo "Committed published outbox rows: $PUB_COUNT"
+[ "$PUB_COUNT" -ge 2 ]
+CORS_CODE=$(curl -s -o /dev/null -w "%{http_code}" -X OPTIONS -H "Origin: http://localhost:5174" http://127.0.0.1:8088/api/v1/payments)
+[ "$CORS_CODE" = "204" ]
+echo "List APIs + outbox published_at_utc commit + CORS preflight (204): PASS"
+
 rm -f /tmp/p1.json /tmp/p2.json /tmp/p3.json
 echo "=== LIVE END-TO-END VERTICAL SLICE: PASS ==="
