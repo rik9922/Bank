@@ -176,3 +176,31 @@ CREATE TABLE IF NOT EXISTS mandates.mandates (
     status           TEXT NOT NULL CHECK (status IN ('ACTIVE','PAUSED','REVOKED')),
     updated_at_utc   TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
+
+-- P15 Cards (masked/tokenised issuer refs ONLY — ZERO PAN/CVV/PIN columns!)
+CREATE TABLE IF NOT EXISTS cards.card_references (
+    card_ref            TEXT PRIMARY KEY,
+    tenant_id           TEXT NOT NULL,
+    customer_id         TEXT NOT NULL,
+    issuer_provider_id  TEXT NOT NULL,
+    masked_last4        TEXT NOT NULL CHECK (masked_last4 ~ '^[0-9]{4}$'),
+    token_ref           TEXT NOT NULL,
+    state               TEXT NOT NULL CHECK (state IN ('ACTIVE','FROZEN','FREEZE_UNKNOWN','REPLACED','CLOSED')),
+    online_enabled      BOOLEAN NOT NULL DEFAULT FALSE,
+    international_enabled BOOLEAN NOT NULL DEFAULT FALSE,
+    channel_limit_minor BIGINT NOT NULL CHECK (channel_limit_minor >= 0),
+    updated_at_utc      TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+-- P18 Deterministic Risk Alerts (explainable rule version + reason code; zero autonomous AI blocks)
+CREATE TABLE IF NOT EXISTS risk_compliance.risk_alerts (
+    alert_id         TEXT PRIMARY KEY,
+    tenant_id        TEXT NOT NULL,
+    subject_id       TEXT NOT NULL,
+    rule_id          TEXT NOT NULL,
+    rule_version     TEXT NOT NULL,
+    reason_code      TEXT NOT NULL,
+    decision         TEXT NOT NULL CHECK (decision IN ('ALLOW','STEP_UP','MANUAL_REVIEW')),
+    disposition      TEXT CHECK (disposition IS NULL OR disposition IN ('CLEARED_BY_HUMAN','ESCALATED','CONFIRMED_RISK')),
+    created_at_utc   TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);

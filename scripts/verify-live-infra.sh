@@ -38,6 +38,8 @@ expect_fail "self-approval in adjustment_evidence" \
   "INSERT INTO reconciliation.adjustment_evidence (adjustment_id,tenant_id,reference_id,initiator_id,approver_id,reason_code) VALUES ('adj_bad','t1','ref1','admin1','admin1','TEST');"
 expect_fail "non-LOAN_EMI on loan_applications" \
   "INSERT INTO lending_origination.loan_applications (application_id,tenant_id,customer_id,lender_provider_id,requested_minor,currency,repayment_model,status) VALUES ('l_bad','t1','c1','lender1',50000,'INR','CARD_EMI','DRAFT');"
+expect_fail "full 16-digit PAN in card_references" \
+  "INSERT INTO cards.card_references (card_ref,tenant_id,customer_id,issuer_provider_id,masked_last4,token_ref,state,channel_limit_minor) VALUES ('c_bad','t1','u1','sim-issuer','4111111111111111','tok_1','ACTIVE',10000);"
 
 # Duplicate idempotency key test (transaction rolled back cleanly)
 docker exec -i finplatform-local-postgres-1 psql -v ON_ERROR_STOP=1 -U platform_local -d platform_dev >/dev/null <<'SQL'

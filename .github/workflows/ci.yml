@@ -140,6 +140,20 @@ jobs:
       - name: Test lending origination, distinct EMIs & mandates core
         run: mvn -B -f services/lending/pom.xml test
 
+  java-risk-cards:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Java 25 LTS
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "25"
+          cache: maven
+      - name: Test cards masking & deterministic risk rules core
+        run: mvn -B -f services/risk-cards/pom.xml test
+
   flutter-customer-mobile:
     runs-on: ubuntu-latest
     steps:

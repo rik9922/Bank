@@ -19,6 +19,6 @@
 | `P06` | B | `COMPLETE` (security docs, OpenAPI, realm) | **`identity-access` Java 25 core (`8/8`) + Keycloak `finplatform-simulated` realm live & auto-imported** | Spring Boot HTTP/DB adapter next |
 | `P07`–`P10` | B | `COMPLETE` (standards, FSM, events, AsyncAPI) | **`partner-catalogue` Java 25 core (`4-axis`, canonical mapper, LKG sync, `3/3` tests) passing; DB/HTTP/webhook pending Docker** | Compose runtime pending Docker Desktop repair |
 | `P11`–`P14` | C | Specs in `P01`/`P04`/`P08` | **`P11` Flutter shell (`4/4` tests) & `P13` Java 25 payments core (`6/6` tests) passing; DB/rail adapters pending Docker** | Android/iOS emulators pending `flutter doctor` (`DEP-003`) |
-| `P15`–`P21` | D | Specs in `P01`/`P04` | **`P16` lending/mandates (`3/3`), `P19` recon/subledger (`3/3`), & `P21` `apps/super-admin/` (`tsc`+`vite build` clean)** | `P15`/`P17`/`P18`/`P20` & Docker wiring pending |
+| `P15`–`P21` | D | Specs in `P01`/`P04` | **`P15`/`P18` `risk-cards` (`2/2`), `P16` lending (`3/3`), `P19` recon (`3/3`), `P21` `super-admin` (`tsc`+`vite build`)** | `P17`/`P20` & HTTP/DB wiring next |
 | `P22`–`P24` | E | Web/portal IA complete | **`P22` `apps/public-website/` (Next.js + TS) built**; portal (`P23`) & full QA (`P24`) pending | Genuine demo screenshots post-wiring |
 | `P25` | F | Approval checklists ready | `PENDING` partner & `G7`/`G8` | Paid/sponsored POC & funded prod infra |
