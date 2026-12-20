@@ -1,1 +1,95 @@
-# Bank
+# Multi-Institution Financial Services Platform
+
+A **multi-institution financial-services technology platform** (India-first starting point) built around domain-driven microservices, a bidirectional partner/API integration platform, event-driven processing, and independent service data ownership.
+
+> **Current Phase:** `P00 — Governance, scope lock and decision control`  
+> **Operating Mode Baseline:** `SIMULATED` (zero-cash local development using synthetic data only — **no real PII, live funds, or product application code exists yet**)  
+> **Human Application Roles:** `CUSTOMER` and `SUPER_ADMIN` only (`PDR-004`). Partner/institutional API consumers use scoped machine identities.
+
+---
+
+## Product Surfaces
+
+| Surface | Target Stack | Purpose | Status |
+|---|---|---|---|
+| **Customer Mobile App** | Flutter + Dart (Android / iOS) | Unified banking access, payments, cards, lending/EMI, bills, recharge, deposits, activity, consent, and support | Planned (`P11`–`P17`) |
+| **Super Admin Web Console** | React + TypeScript + Vite | Control room, customer 360, tenant/institution setup, provider onboarding, API catalogue/mapping, catalogue sync, financial ops, reconciliation, risk/compliance, governance | Planned (`P07`–`P10`, `P21`) |
+| **Public Marketing Website** | Next.js + TypeScript | Platform story, modular licensing, truthful security/architecture pages, demo/partner enquiry forms | Planned (`P22`) |
+| **Partner / Developer Portal** | React/Next.js + TypeScript | Separate institutional API product & sandbox portal (initially Super Admin-managed; no extra human role in main app) | Later (`P23`) |
+
+---
+
+## Documentation Structure
+
+The P00 governance baseline is complete under `docs/00-governance/`. Subsequent directories (`01`–`08`) are created in their respective phases (`PDR-019`).
+
+### Completed (`P00`)
+- [PRODUCT_DECISION_REGISTER.md](docs/00-governance/PRODUCT_DECISION_REGISTER.md) — All 16 foundational architectural decisions (`PDR-001`–`PDR-016`), all 12 execution rules (`EXR-001`–`EXR-012`), spec-reconciliation decisions (`PDR-017`–`PDR-022`), local alignment decisions (`PDR-023`–`PDR-027`), and change-control policy
+- [GLOSSARY.md](docs/00-governance/GLOSSARY.md) — Shared banking, payment, regulatory, provider/API, architecture, AI, and design terminology
+- [REQUIREMENT_TRACEABILITY.csv](docs/00-governance/REQUIREMENT_TRACEABILITY.csv) — Machine-readable matrix covering all 16 domains (`CUS`, `ADM`, `WEB`, `PRV`, `API`, `PAY`, `ACC`, `CRD`, `LND`, `BIL`, `RISK`, `REC`, `AI`, `SEC`, `OPS`, `DSN`)
+- [RISK_ASSUMPTION_DEPENDENCY_REGISTER.md](docs/00-governance/RISK_ASSUMPTION_DEPENDENCY_REGISTER.md) — Risks (incl. AC4 environment findings), core assumptions, India regulatory tracker (`REG-001`–`REG-015`), dependencies, and open questions
+- [SCOPE_AND_OPERATING_MODES.md](docs/00-governance/SCOPE_AND_OPERATING_MODES.md) — Product surfaces, 2 human roles vs. machine identities, 4 backlog activation labels, 4 runtime operating modes, authority matrix, and initial out-of-scope boundaries
+- [PHASE_DEPENDENCY_GRAPH.md](docs/00-governance/PHASE_DEPENDENCY_GRAPH.md) — Full `P00`–`P25` dependency graph (Mermaid), Blueprint `Stage A`–`Stage G` mapping, phase exit criteria, and parallel tracks
+- [RELEASE_GATES.md](docs/00-governance/RELEASE_GATES.md) — 8 release gates (`G1`–`G8`), 20-point Definition of Done, 15 module handoff artefacts, 12 zero-tolerance financial invariants, anti-generic-AI design gate, and quality metrics framework
+
+### Planned Documentation Directories (`P01`–`P25`)
+```text
+/docs
+  /00-governance   # P00 baseline (+ THIRD_PARTY_LICENSE_REGISTER.md in P05/P20)
+  /01-product      # Vision, feature catalogue, journeys, admin workflows, provider reqs, web strategy
+  /02-regulatory   # India regulatory capability matrix, partner checklists, DPDP/retention/consent
+  /03-architecture # System context, DDD context map, microservices, data ownership, API/event/state/resilience
+  /04-integrations # Provider onboarding, API catalogue, adapters, canonical models, webhooks, sync, contract tests
+  /05-security     # Threat model, security baseline, secrets/keys, audit & dual control
+  /06-design       # Brand strategy/guidelines, tokens, IA, screen-state inventory, components, assets, a11y
+  /07-delivery     # Roadmap, acceptance criteria, readiness checklist, DoD, test strategy, runbooks
+  /08-research     # Research source register, competitor teardowns, usability tests
+```
+
+---
+
+## Verified Local Environment & Hardware Baseline (AC4 Audit)
+
+**Audited:** `20 December 2026` on `/Users/ritik/Documents/Bank`  
+**Status legend:** `READY` | `GAP` (installed version differs or env unset) | `MISSING / BROKEN` (requires remediation in `P05`) | `NOT CHECKED`
+
+### Hardware & OS
+| Attribute | Observed Value | Note |
+|---|---|---|
+| Machine / CPU | **Apple M5** (`arm64`) — 10 physical / 10 logical cores | Sufficient for modular Compose profiles |
+| OS | **macOS 27.3** (Build `26C62`, Darwin `27.3.0`) | — |
+| Memory | **16 GiB** (`17,179,869,184` bytes) | Constrained for booting all 25+ services at once — use Compose profiles (`PDR-027`) |
+| Disk (`/System/Volumes/Data`) | **460 GiB total**, 295 GiB used, **135 GiB available** (69% used) | Plan container image & model-weight disk budgets |
+
+### Toolchain Readiness
+| Component | Blueprint Target | Observed Local State | Status |
+|---|---|---|---|
+| **Java (`java`/`javac`)** | Java 25 LTS (Spring Boot 4.2.x baseline) | System `/usr/bin/java` & `/usr/bin/javac` report *Unable to locate a Java Runtime*; `JAVA_HOME` is unset; `/usr/libexec/java_home -V` finds none. Homebrew keg-only OpenJDKs exist: `openjdk` **26.0.2**, `openjdk@21` **21.0.12**, `openjdk@17` **17.0.20.1**. **Java 25 is not installed.** | `GAP` (`PDR-023`) |
+| **Maven / Gradle** | Java build tools | Apache Maven **3.9.16** & Gradle **9.6.1** (Kotlin 2.3.21, Groovy 4.0.32) — both currently run on Homebrew OpenJDK **26.0.2**. | `READY` (verify JVM pin) |
+| **Flutter** | Stable channel (3.50 line) | **Flutter 3.50.1** (`channel stable`, rev `ae9b586f34`, 2026-11-18). Upgrade notice shown. `FLUTTER_ROOT` unset. | `READY` |
+| **Dart** | Bundled w/ Flutter | **Dart 3.14.0** (stable, `macos_arm64`, DevTools 2.61.0). | `READY` |
+| **iOS / Android SDK** | Mobile build toolchains | **Xcode 27.3** (`27C47`). Brew casks listed: `android-commandlinetools`, `android-platform-tools`, `android-studio`. `ANDROID_HOME` unset. **`flutter doctor` / Android licenses / emulators:** `NOT CHECKED`. | `NOT CHECKED` (`DEP-003`) |
+| **Docker & Compose** | Docker + Compose for local stack | `docker` CLI **NOT FOUND** on `PATH`; `/Applications/Docker.app/Contents/Resources/bin/docker` missing; daemon **NOT running** (`docker info` unavailable). `docker-desktop` appears in `brew list --cask` and `lazydocker` is installed. | `MISSING / BROKEN` (`PDR-024`) |
+| **RabbitMQ** | RabbitMQ 4.2 | `rabbitmqctl` and `rabbitmq-server` **NOT FOUND**; no Homebrew formula installed. | `MISSING / BROKEN` (plan via Compose) |
+| **PostgreSQL** | PostgreSQL 19 (validate extensions) | `psql` **17.10** on `PATH` (`postgresql@17`); `postgresql@18` (**18.6**) also installed. **PostgreSQL 19 not installed**; `pgvector` extension readiness `NOT CHECKED`. | `GAP` (`PDR-025`) |
+| **Cache (Valkey / Redis)** | Valkey (BSD-licensed) | `valkey-server` **NOT FOUND**; `redis-server` **8.10.0** installed. | `GAP` (`PDR-025`) |
+| **Node.js / npm** | LTS Node for React / Vite / Next.js | Default `/opt/homebrew/bin/node` (`26.7.0`) & `npm` **FAIL** (`dyld: Library not loaded: /opt/homebrew/opt/llhttp/lib/libllhttp.9.4.dylib`; Cellar has `llhttp/9.5.0`). `/opt/homebrew/opt/node@24/bin/node` **v24.20.0** works directly. | `MISSING / BROKEN` (default) / `READY` (`node@24`, `PDR-026`) |
+| **Python** | Python 3.x for FastAPI / AI workers | System `/usr/bin/python3` is **3.9.6**; Homebrew has `python@3.12` (**3.12.14**) and `python@3.14` (**3.14.7**). No venv/PaddleOCR packages checked. | `GAP` (`PDR-026`) |
+| **Ollama (local AI)** | Optional compact local inference | Client **0.32.15** installed; server not running. Installed model weights & commercial licences `NOT CHECKED`. | `NOT CHECKED` (`P20`) |
+| **Git / Homebrew** | VCS & package manager | Git **2.54.0** (Apple Git-157); Homebrew **7.0.21**. | `READY` |
+
+### Remediation Checklist for `P05` (Not Performed in `P00`)
+1. Repair Docker Desktop cask (or approve Colima/OrbStack/Podman) and verify `docker` + `docker compose`.
+2. Decide and pin Java **25 LTS** (install) or **21 LTS** (already installed); configure `JAVA_HOME` in local scripts.
+3. Run RabbitMQ 4.2, PostgreSQL (validated major version + `pgvector`), Valkey, Keycloak, APISIX, and observability inside modular Docker Compose profiles tuned for 16 GiB RAM.
+4. Repair Homebrew `node`/`llhttp` or explicitly prepend `node@24` (`v24.20.0`) on `PATH`.
+5. Configure `ANDROID_HOME` and run `flutter doctor` to confirm iOS/Android emulator and license status.
+
+---
+
+## Companion Master Specifications
+
+- **Product Blueprint** (`financial_services_platform_blueprint.md`, research baseline 19 December 2026) — authority for product definition, feature catalogue, provider categories, logical services, regulatory tracker, and architectural principles.
+- **Master Implementation, Experience, Design & Asset Production Plan** (research baseline 20 December 2026) — authority for phase sequence (`P00`–`P25`), UX/IA, design system, screen inventory, asset production, and release gates.
+
+*Research & legal disclaimer:* Citations in the governance and blueprint docs establish research context only — they are not legal advice, partner approval, production readiness, or a guarantee of software compatibility.
