@@ -32,16 +32,25 @@ export function App() {
     raw_provider_status: string;
     amount_minor: number;
   }> | null>(null);
+  const [liveWebhooks, setLiveWebhooks] = useState<Array<{
+    provider_id: string;
+    event_id: string;
+    resource_id: string;
+    state_version: number;
+    disposition: string;
+  }> | null>(null);
 
   const handleCheckLiveApi = async () => {
     try {
-      const [hResp, pResp] = await Promise.all([
+      const [hResp, pResp, wResp] = await Promise.all([
         fetch('http://127.0.0.1:8088/api/v1/health'),
         fetch('http://127.0.0.1:8088/api/v1/payments'),
+        fetch('http://127.0.0.1:8088/api/v1/webhooks/deliveries'),
       ]);
-      if (!hResp.ok || !pResp.ok) {
+      if (!hResp.ok || !pResp.ok || !wResp.ok) {
         setLivePayments(null);
-        setLiveStatus(`Live API unreachable (HTTP ${hResp.status}/${pResp.status}) — showing SIMULATED fixture.`);
+        setLiveWebhooks(null);
+        setLiveStatus(`Live API unreachable (HTTP ${hResp.status}/${pResp.status}/${wResp.status}) — showing SIMULATED fixture.`);
         return;
       }
       const h = (await hResp.json()) as { db_tables?: number };
@@ -54,11 +63,23 @@ export function App() {
           amount_minor: number;
         }>;
       };
+      const w = (await wResp.json()) as {
+        deliveries?: Array<{
+          provider_id: string;
+          event_id: string;
+          resource_id: string;
+          state_version: number;
+          disposition: string;
+        }>;
+      };
       const rows = p.payments ?? [];
+      const wRows = w.deliveries ?? [];
       setLivePayments(rows);
-      setLiveStatus(`LIVE LOCAL PG (:5433) · ${h.db_tables ?? '?'} tables · ${rows.length} payments loaded`);
+      setLiveWebhooks(wRows);
+      setLiveStatus(`LIVE LOCAL PG (:5433) · ${h.db_tables ?? '?'} tables · ${rows.length} payments · ${wRows.length} webhooks`);
     } catch {
       setLivePayments(null);
+      setLiveWebhooks(null);
       setLiveStatus('Live API offline (:8088) — showing SIMULATED fixture.');
     }
   };
@@ -232,6 +253,43 @@ export function App() {
                               <td className="tabular">{tx.ageLabel}</td>
                             </tr>
                           ))}
+                    </tbody>
+                  </table>
+                </div>
+              </section>
+            )}
+
+            {liveWebhooks && (active === 'Overview' || active === 'Providers & Integrations' || active === 'Audit & Governance') && (
+              <section className="card">
+                <h2 style={{ marginTop: 0, fontSize: 16 }}>
+                  Webhook Inbox Deliveries (P09 / INT-WHK-001) ·{' '}
+                  <span className="badge badge-info">LIVE LOCAL PG (:5433)</span>
+                </h2>
+                <div className="table-wrap">
+                  <table>
+                    <thead>
+                      <tr>
+                        <th>Provider</th>
+                        <th>Event ID</th>
+                        <th>Resource</th>
+                        <th>Version</th>
+                        <th>Disposition</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {liveWebhooks.length === 0 ? (
+                        <tr><td colSpan={5} className="muted">No webhook deliveries persisted yet.</td></tr>
+                      ) : (
+                        liveWebhooks.map((d) => (
+                          <tr key={`${d.provider_id}:${d.event_id}`}>
+                            <td className="mono">{d.provider_id}</td>
+                            <td className="mono">{d.event_id}</td>
+                            <td className="mono">{d.resource_id}</td>
+                            <td className="tabular">{d.state_version}</td>
+                            <td><span className={statusBadgeClass(d.disposition)}>{d.disposition}</span></td>
+                          </tr>
+                        ))
+                      )}
                     </tbody>
                   </table>
                 </div>

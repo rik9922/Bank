@@ -41,6 +41,7 @@ public final class PlatformApiServer {
     private final String oidcIssuer;
     private final String jwksUri;
     private volatile java.security.interfaces.RSAPublicKey cachedJwksKey;
+    private volatile Instant jwksFetchedAt = Instant.EPOCH;
     private final HttpClient httpClient;
 
     public PlatformApiServer() {
@@ -63,23 +64,41 @@ public final class PlatformApiServer {
                 .build();
     }
 
-    private boolean enforceAuthIfStrict(HttpExchange ex) throws IOException {
-        if (!strictJwt) return true;
+    private JwtVerifier.JwtClaims enforceAuthIfStrict(HttpExchange ex) throws IOException {
+        if (!strictJwt) return null;
         String auth = ex.getRequestHeaders().getFirst("Authorization");
         if (auth == null || !auth.startsWith("Bearer ")) {
             sendJson(ex, 401, "{\"error\":\"missing_bearer_token\",\"auth_mode\":\"STRICT_JWT\"}");
-            return false;
+            return null;
         }
+        String token = auth.substring("Bearer ".length()).trim();
         try {
             if (cachedJwksKey == null) {
-                cachedJwksKey = JwksKeyLoader.fetchFromKeycloak(jwksUri);
+                refreshJwksKey();
             }
-            JwtVerifier.verify(auth.substring("Bearer ".length()).trim(), cachedJwksKey, oidcIssuer, Instant.now());
-            return true;
+            return JwtVerifier.verify(token, cachedJwksKey, oidcIssuer, Instant.now());
+        } catch (SecurityException firstErr) {
+            // Bounded refresh (max once per 30s) to support Keycloak RS256 key rotation safely.
+            if (Duration.between(jwksFetchedAt, Instant.now()).compareTo(Duration.ofSeconds(30)) > 0) {
+                try {
+                    refreshJwksKey();
+                    return JwtVerifier.verify(token, cachedJwksKey, oidcIssuer, Instant.now());
+                } catch (Exception retryErr) {
+                    sendJson(ex, 401, "{\"error\":\"invalid_jwt\",\"detail\":\"" + SliceSupport.escapeJson(retryErr.getMessage()) + "\"}");
+                    return null;
+                }
+            }
+            sendJson(ex, 401, "{\"error\":\"invalid_jwt\",\"detail\":\"" + SliceSupport.escapeJson(firstErr.getMessage()) + "\"}");
+            return null;
         } catch (Exception e) {
             sendJson(ex, 401, "{\"error\":\"invalid_jwt\",\"detail\":\"" + SliceSupport.escapeJson(e.getMessage()) + "\"}");
-            return false;
+            return null;
         }
+    }
+
+    private synchronized void refreshJwksKey() {
+        cachedJwksKey = JwksKeyLoader.fetchFromKeycloak(jwksUri);
+        jwksFetchedAt = Instant.now();
     }
 
     private static String env(String key, String fallback) {
@@ -139,6 +158,7 @@ public final class PlatformApiServer {
 
     private void handleSimAccounts(HttpExchange ex) throws IOException {
         if (handlePreflight(ex)) return;
+        if (strictJwt && enforceAuthIfStrict(ex) == null) return;
         try {
             var alphaReq = HttpRequest.newBuilder(URI.create(simBaseUrl + "/providers/sim-bank-alpha/accounts"))
                     .timeout(Duration.ofSeconds(3)).GET().build();
@@ -161,16 +181,17 @@ public final class PlatformApiServer {
 
     private void handlePayments(HttpExchange ex) throws IOException {
         if (handlePreflight(ex)) return;
-        if (!enforceAuthIfStrict(ex)) return;
+        JwtVerifier.JwtClaims claims = strictJwt ? enforceAuthIfStrict(ex) : null;
+        if (strictJwt && claims == null) return;
         String method = ex.getRequestMethod();
         String path = ex.getRequestURI().getPath();
         if ("GET".equals(method) && "/api/v1/payments".equals(path)) {
-            handleListPayments(ex);
+            handleListPayments(ex, claims);
             return;
         }
         if ("GET".equals(method) && path.startsWith("/api/v1/payments/")) {
             String paymentId = path.substring("/api/v1/payments/".length());
-            handleGetPayment(ex, paymentId);
+            handleGetPayment(ex, paymentId, claims);
             return;
         }
         if (!"POST".equals(method)) {
@@ -185,6 +206,10 @@ public final class PlatformApiServer {
         Long amountMinor = SliceSupport.extractJsonLong(body, "amount_minor");
         if (tenantId == null || customerId == null || idemKey == null || amountMinor == null || amountMinor <= 0) {
             sendJson(ex, 400, "{\"error\":\"invalid_payment_request\"}");
+            return;
+        }
+        if (claims != null && !claims.tenantId().equals(tenantId)) {
+            sendJson(ex, 403, "{\"error\":\"tenant_mismatch\"}");
             return;
         }
 
@@ -304,7 +329,7 @@ public final class PlatformApiServer {
         }
     }
 
-    private void handleGetPayment(HttpExchange ex, String paymentId) throws IOException {
+    private void handleGetPayment(HttpExchange ex, String paymentId, JwtVerifier.JwtClaims claims) throws IOException {
         try (Connection conn = openDb();
              PreparedStatement ps = conn.prepareStatement(
                      "SELECT payment_id, tenant_id, status, raw_provider_status, amount_minor, utr_ref FROM payments.payment_intents WHERE payment_id = ?"
@@ -315,11 +340,16 @@ public final class PlatformApiServer {
                     sendJson(ex, 404, "{\"error\":\"not_found\"}");
                     return;
                 }
+                String rowTenant = rs.getString("tenant_id");
+                if (claims != null && !claims.tenantId().equals(rowTenant)) {
+                    sendJson(ex, 403, "{\"error\":\"tenant_mismatch\"}");
+                    return;
+                }
                 String utr = rs.getString("utr_ref");
                 sendJson(ex, 200, String.format(
                         "{\"payment_id\":\"%s\",\"tenant_id\":\"%s\",\"status\":\"%s\",\"raw_provider_status\":\"%s\",\"amount_minor\":%d,\"utr_ref\":%s,\"mode\":\"SIMULATED\"}",
                         SliceSupport.escapeJson(rs.getString("payment_id")),
-                        SliceSupport.escapeJson(rs.getString("tenant_id")),
+                        SliceSupport.escapeJson(rowTenant),
                         SliceSupport.escapeJson(rs.getString("status")),
                         SliceSupport.escapeJson(rs.getString("raw_provider_status")),
                         rs.getLong("amount_minor"),
@@ -331,14 +361,18 @@ public final class PlatformApiServer {
         }
     }
 
-    private void handleListPayments(HttpExchange ex) throws IOException {
+    private void handleListPayments(HttpExchange ex, JwtVerifier.JwtClaims claims) throws IOException {
         StringBuilder sb = new StringBuilder("{\"mode\":\"SIMULATED\",\"payments\":[");
         boolean first = true;
+        String sql = claims == null
+                ? "SELECT payment_id, tenant_id, status, raw_provider_status, amount_minor, utr_ref FROM payments.payment_intents ORDER BY updated_at_utc DESC LIMIT 50"
+                : "SELECT payment_id, tenant_id, status, raw_provider_status, amount_minor, utr_ref FROM payments.payment_intents WHERE tenant_id = ? ORDER BY updated_at_utc DESC LIMIT 50";
         try (Connection conn = openDb();
-             PreparedStatement ps = conn.prepareStatement(
-                     "SELECT payment_id, tenant_id, status, raw_provider_status, amount_minor, utr_ref FROM payments.payment_intents ORDER BY updated_at_utc DESC LIMIT 50"
-             );
-             ResultSet rs = ps.executeQuery()) {
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+            if (claims != null) {
+                ps.setString(1, claims.tenantId());
+            }
+            try (ResultSet rs = ps.executeQuery()) {
             while (rs.next()) {
                 if (!first) sb.append(',');
                 first = false;
@@ -355,6 +389,7 @@ public final class PlatformApiServer {
             }
             sb.append("]}");
             sendJson(ex, 200, sb.toString());
+            }
         } catch (SQLException e) {
             sendJson(ex, 500, "{\"error\":\"db_error\"}");
         }
@@ -362,7 +397,7 @@ public final class PlatformApiServer {
 
     private void handleWebhookDeliveries(HttpExchange ex) throws IOException {
         if (handlePreflight(ex)) return;
-        if (!enforceAuthIfStrict(ex)) return;
+        if (strictJwt && enforceAuthIfStrict(ex) == null) return;
         StringBuilder sb = new StringBuilder("{\"mode\":\"SIMULATED\",\"deliveries\":[");
         boolean first = true;
         try (Connection conn = openDb();
