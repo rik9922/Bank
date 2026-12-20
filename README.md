@@ -2,7 +2,7 @@
 
 A **multi-institution financial-services technology platform** (India-first starting point) built around domain-driven microservices, a bidirectional partner/API integration platform, event-driven processing, and independent service data ownership.
 
-> **Current Phase:** `P00 — Governance, scope lock and decision control`  
+> **Current Phase:** `P01 — Market, user, provider and regulatory discovery` complete (`P00` verified & locked; ready for **`P02` Brand** and **`P05` Local Platform** in parallel)  
 > **Operating Mode Baseline:** `SIMULATED` (zero-cash local development using synthetic data only — **no real PII, live funds, or product application code exists yet**)  
 > **Human Application Roles:** `CUSTOMER` and `SUPER_ADMIN` only (`PDR-004`). Partner/institutional API consumers use scoped machine identities.
 
@@ -21,29 +21,39 @@ A **multi-institution financial-services technology platform** (India-first star
 
 ## Documentation Structure
 
-The P00 governance baseline is complete under `docs/00-governance/`. Subsequent directories (`01`–`08`) are created in their respective phases (`PDR-019`).
+The `P00` governance baseline and `P01` discovery baseline are complete under `docs/00-governance/`, `docs/01-product/`, `docs/02-regulatory/`, and `docs/08-research/`. Subsequent directories (`03`–`07`) are created in their respective phases (`PDR-019`).
 
-### Completed (`P00`)
-- [PRODUCT_DECISION_REGISTER.md](docs/00-governance/PRODUCT_DECISION_REGISTER.md) — All 16 foundational architectural decisions (`PDR-001`–`PDR-016`), all 12 execution rules (`EXR-001`–`EXR-012`), spec-reconciliation decisions (`PDR-017`–`PDR-022`), local alignment decisions (`PDR-023`–`PDR-027`), and change-control policy
+### Completed (`P00` — Governance & Scope Lock)
+- [PRODUCT_DECISION_REGISTER.md](docs/00-governance/PRODUCT_DECISION_REGISTER.md) — All 16 foundational architectural decisions (`PDR-001`–`PDR-016`), all 12 execution rules (`EXR-001`–`EXR-012`), spec-reconciliation decisions (`PDR-017`–`PDR-022`), local alignment decisions (`PDR-023`–`PDR-027`), change-control policy, and documentation template/versioning rules
 - [GLOSSARY.md](docs/00-governance/GLOSSARY.md) — Shared banking, payment, regulatory, provider/API, architecture, AI, and design terminology
 - [REQUIREMENT_TRACEABILITY.csv](docs/00-governance/REQUIREMENT_TRACEABILITY.csv) — Machine-readable matrix covering all 16 domains (`CUS`, `ADM`, `WEB`, `PRV`, `API`, `PAY`, `ACC`, `CRD`, `LND`, `BIL`, `RISK`, `REC`, `AI`, `SEC`, `OPS`, `DSN`)
-- [RISK_ASSUMPTION_DEPENDENCY_REGISTER.md](docs/00-governance/RISK_ASSUMPTION_DEPENDENCY_REGISTER.md) — Risks (incl. AC4 environment findings), core assumptions, India regulatory tracker (`REG-001`–`REG-015`), dependencies, and open questions
+- [RISK_ASSUMPTION_DEPENDENCY_REGISTER.md](docs/00-governance/RISK_ASSUMPTION_DEPENDENCY_REGISTER.md) — Risks (incl. AC4 environment findings), core assumptions, India regulatory tracker (`REG-001`–`REG-015` w/ official URLs), dependencies, and open questions
 - [SCOPE_AND_OPERATING_MODES.md](docs/00-governance/SCOPE_AND_OPERATING_MODES.md) — Product surfaces, 2 human roles vs. machine identities, 4 backlog activation labels, 4 runtime operating modes, authority matrix, and initial out-of-scope boundaries
 - [PHASE_DEPENDENCY_GRAPH.md](docs/00-governance/PHASE_DEPENDENCY_GRAPH.md) — Full `P00`–`P25` dependency graph (Mermaid), Blueprint `Stage A`–`Stage G` mapping, phase exit criteria, and parallel tracks
 - [RELEASE_GATES.md](docs/00-governance/RELEASE_GATES.md) — 8 release gates (`G1`–`G8`), 20-point Definition of Done, 15 module handoff artefacts, 12 zero-tolerance financial invariants, anti-generic-AI design gate, and quality metrics framework
 
-### Planned Documentation Directories (`P01`–`P25`)
+### Completed (`P01` — Market, User, Provider & Regulatory Discovery)
+- [CUSTOMER_JOURNEYS.md](docs/01-product/CUSTOMER_JOURNEYS.md) — 7 customer research segments, 6 institutional buyer profiles, 8 end-to-end target journeys (happy + failure/`UNKNOWN` paths), and UX risks
+- [SUPER_ADMIN_WORKFLOWS.md](docs/01-product/SUPER_ADMIN_WORKFLOWS.md) — 7 internal/provider research personas (not app roles) and 7 operational workflows (`WF-ADM-01`–`07`)
+- [PROVIDER_ECOSYSTEM_REQUIREMENTS.md](docs/01-product/PROVIDER_ECOSYSTEM_REQUIREMENTS.md) — 18-category provider capability matrix (official API specs marked `UNKNOWN` until supplied), 11 bank API families, operation catalogue fields, and 7 reference local simulators
+- [INDIA_REGULATORY_CAPABILITY_MATRIX.md](docs/02-regulatory/INDIA_REGULATORY_CAPABILITY_MATRIX.md) — All 15 India regulatory instruments mapped to features, architectural controls, mode gates, and legal-review flags (not legal advice)
+- [DATA_PRIVACY_RETENTION_AND_CONSENT.md](docs/02-regulatory/DATA_PRIVACY_RETENTION_AND_CONSENT.md) — Zero-real-PII rule, 5-tier data classification (`T1`–`T5`), DPDP Rules 2025 consent/DSR baseline, document & AI privacy rules
+- [PARTNER_APPROVAL_CHECKLISTS.md](docs/02-regulatory/PARTNER_APPROVAL_CHECKLISTS.md) — 12-stage provider onboarding & certification checklist linked to `G2`/`G4`/`G5`/`G6`/`G7`/`G8` + hard `PRODUCTION` disqualifiers
+- [RESEARCH_SOURCE_REGISTER.md](docs/08-research/RESEARCH_SOURCE_REGISTER.md) — Primary source register, media/validation limitations, India constraints, 5 problem statements, and pending field-validation plan
+- [COMPETITOR_TEARDOWNS.md](docs/08-research/COMPETITOR_TEARDOWNS.md) — Category teardown matrix, 10 derived design principles, originality boundaries, and pending screenshot board checklist
+
+### Planned Documentation Directories (`P02`–`P25`)
 ```text
 /docs
-  /00-governance   # P00 baseline (+ THIRD_PARTY_LICENSE_REGISTER.md in P05/P20)
-  /01-product      # Vision, feature catalogue, journeys, admin workflows, provider reqs, web strategy
-  /02-regulatory   # India regulatory capability matrix, partner checklists, DPDP/retention/consent
+  /00-governance   # P00 complete (+ THIRD_PARTY_LICENSE_REGISTER.md in P05/P20)
+  /01-product      # P01 core complete (+ VISION, FEATURE_CATALOGUE, WEBSITE_CONTENT_STRATEGY)
+  /02-regulatory   # P01 baseline complete (legal sign-off pending G7 in P25)
   /03-architecture # System context, DDD context map, microservices, data ownership, API/event/state/resilience
   /04-integrations # Provider onboarding, API catalogue, adapters, canonical models, webhooks, sync, contract tests
   /05-security     # Threat model, security baseline, secrets/keys, audit & dual control
   /06-design       # Brand strategy/guidelines, tokens, IA, screen-state inventory, components, assets, a11y
   /07-delivery     # Roadmap, acceptance criteria, readiness checklist, DoD, test strategy, runbooks
-  /08-research     # Research source register, competitor teardowns, usability tests
+  /08-research     # P01 baseline complete (+ USABILITY_TESTS.md in P04)
 ```
 
 ---
