@@ -10,27 +10,14 @@
 
 ---
 
-## 1. Host Prerequisites & Known Gaps to Remediate Locally
+## 1. Host Prerequisites & Current Verified Status
 
-On the audited workstation (**Apple M5, 16 GiB RAM, macOS 27.3, 135 GiB free disk**), run these host repairs **once** in your terminal (deliberately not auto-executed during `P05` repo scaffolding):
-
-```bash
-# 1. Install Java 25 LTS (locked via PDR-023)
-brew install openjdk@25
-export JAVA_HOME=/opt/homebrew/opt/openjdk@25/libexec/openjdk.jdk/Contents/Home
-
-# 2. Repair Docker Desktop cask (currently installed as 0B broken bundle 4.84.0)
-brew reinstall --cask docker-desktop
-# Launch Docker.app once so the daemon starts, then verify:
-docker --version && docker compose version
-
-# 3. Node@24 workaround (default node 26.7.0 has missing libllhttp.9.4.dylib)
-export PATH="/opt/homebrew/opt/node@24/bin:$PATH"
-node --version   # expects v24.20.0+
-
-# 4. Verify Flutter / Android SDK readiness (DEP-003)
-flutter doctor
-```
+On the audited workstation (**Apple M5, 16 GiB RAM, macOS 27.3, 135 GiB free disk**):
+- **Java 25 LTS (`openjdk@25` `25.0.5.1`):** Installed (export `JAVA_HOME=/opt/homebrew/opt/openjdk@25/libexec/openjdk.jdk/Contents/Home`).
+- **Docker `29.10.2` / Compose `v5.8.1`:** Live and running with all 11 containers across 4 profiles (`~1.06 GiB` RAM).
+- **PostgreSQL port `5433`:** Local Compose Postgres binds host port **`5433`** (`.env.example`) to avoid colliding with Homebrew `postgresql@17` on `5432`.
+- **Node.js `24` (`node@24` `v24.20.0`):** Prepend `/opt/homebrew/opt/node@24/bin` to `PATH` (default Homebrew `node 26.7.0` has missing `libllhttp.9.4.dylib`).
+- **Flutter / Android SDK (`DEP-003`):** `flutter analyze` & `flutter test` (`9/9`) pass; run `flutter doctor` + set `ANDROID_HOME` before emulator/device builds.
 
 ---
 
@@ -41,8 +28,10 @@ cp .env.example .env                  # synthetic local-only defaults (gitignore
 ./scripts/dev.sh audit                # check local tools
 ./scripts/dev.sh seed                 # generate deterministic SIMULATED fixtures
 ./scripts/dev.sh validate             # run JSON/CSV/syntax checks
-./scripts/dev.sh up core              # boot PostgreSQL+pgvector, Valkey, RabbitMQ 4.2, Keycloak, Mailpit
+./scripts/dev.sh up core              # boot PostgreSQL+pgvector (:5433), Valkey, RabbitMQ 4.2, Keycloak, Mailpit
 ./scripts/dev.sh status               # verify container health
+./scripts/run-local-apps.sh           # start simulators (:8099), document-ai (:8095), and platform-api (:8088 -> APISIX :9080)
+./scripts/verify-all.sh --live        # run full verification (68 tests, 14 SQL checks, DR drill, OIDC, vertical slice)
 ```
 
 ## 3. Modular Compose Profiles (16 GiB RAM Budget — `PDR-027`)
@@ -54,7 +43,7 @@ cp .env.example .env                  # synthetic local-only defaults (gitignore
 | `storage` | `seaweedfs` (S3-compatible dev store) | ~0.4 GiB |
 | `observability` | `otel-collector`, `jaeger`, `prometheus`, `grafana` | ~1.4 GiB |
 
-*Never boot every optional service/LLM simultaneously on 16 GiB RAM.* Note: `platform/docker-compose.yml` is verified for YAML structure; **live container boot is `PENDING` Docker Desktop repair**.
+*Never boot every optional service/LLM simultaneously on 16 GiB RAM.* All 4 profiles (`11` containers) are verified live (`~1.06 GiB` actual RAM usage).
 
 ## 4. Synthetic Data & Local Notifications Rule
 - Every generated fixture carries `"mode": "SIMULATED"` and `"synthetic": true`.

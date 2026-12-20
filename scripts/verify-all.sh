@@ -22,7 +22,7 @@ fi
 
 echo "=== [1/6] REPO & YAML VALIDATION ==="
 ./scripts/dev.sh validate
-bash -n scripts/dev.sh scripts/verify-live-infra.sh scripts/drill-backup-restore.sh scripts/verify-oidc-realm.sh scripts/verify-all.sh
+bash -n scripts/dev.sh scripts/verify-live-infra.sh scripts/drill-backup-restore.sh scripts/verify-oidc-realm.sh scripts/verify-all.sh scripts/verify-vertical-slice.sh scripts/run-local-apps.sh
 
 echo "=== [2/6] SECRET PATTERN SCAN ==="
 if grep -rnE '(gho_[A-Za-z0-9]{20,}|ghp_[A-Za-z0-9]{20,}|sk-[A-Za-z0-9]{20,}|AKIA[0-9A-Z]{16}|BEGIN (RSA|OPENSSH|PRIVATE|EC) KEY)' \
@@ -61,6 +61,7 @@ if [ "$RUN_LIVE" -eq 1 ]; then
   ./scripts/drill-backup-restore.sh
   ./scripts/verify-oidc-realm.sh
   ./scripts/verify-vertical-slice.sh
+  ./scripts/run-local-apps.sh --smoke
   for url in \
     "http://localhost:9080/healthz" \
     "http://localhost:8081/realms/finplatform-simulated/.well-known/openid-configuration" \
