@@ -1,0 +1,27 @@
+# Domain Microservices (`/services`)
+
+Boundary manifest created in `P05`. Each service owns its own PostgreSQL schema (see [01-schemas.sql](../platform/postgres/init/01-schemas.sql)) with **no cross-service direct database writes** (`PDR-003`).
+
+Core backend stack: **Java 25 LTS** (`PDR-023`) + Spring Boot 4.2.x (compatibility validated at build start). AI/document workloads: **Python 3.12 + FastAPI/workers** isolated from payment-critical services (`PDR-009`).
+
+| Logical Domain | PostgreSQL Schema | Implementation Phase |
+|---|---|---|
+| `identity-access` | `identity_access` | `P06` |
+| `tenant-config` | `tenant_config`, `product_capability` | `P06` |
+| `customer-profile-consent` | `customer_profile_consent`, `audit_evidence` | `P06`, `P11` |
+| `partner-registry` | `partner_registry` | `P07` |
+| `integration-management` / `api-catalogue` | `integration_config`, `api_catalogue` | `P08` |
+| `provider-adapter-runtime` / `canonical-mapping` | `canonical_mapping` | `P08` |
+| `webhook-gateway` | `webhook_gateway` | `P09` |
+| `product-catalogue` | `product_catalogue` | `P10` |
+| `onboarding-kyc` | `onboarding_kyc` | `P11`, `P18` |
+| `accounts` / `beneficiaries` | `accounts`, `beneficiaries` | `P12` |
+| `payments` (orchestration + rail adapters) | `payments` | `P13` |
+| `bills-recharge` | `bills_recharge` | `P14` |
+| `cards` | `cards` | `P15` |
+| `lending-origination` / `loan-servicing` / `mandates` | `lending_origination`, `loan_servicing`, `mandates` | `P16` |
+| `deposits-savings` / `rewards` | `deposits_savings` | `P17` |
+| `risk-compliance` | `risk_compliance` | `P18` |
+| `reconciliation` / `platform-subledger` / `disputes-support` | `reconciliation`, `platform_subledger`, `disputes_support` | `P19` |
+| `document-ai` (Python/FastAPI) | `document_ai` | `P20` |
+| `notifications-activity` / `workflow` / `reporting` | `notifications_activity`, `workflow`, `reporting` | `P09`, `P11`, `P21` |

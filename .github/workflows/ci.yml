@@ -1,0 +1,71 @@
+name: CI Baseline (P05)
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  validate-repo:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Validate JSON tokens, CSV traceability, links, and Python syntax
+        run: |
+          python3 - <<'PY'
+          import csv, json, os, re
+          # 1. Design tokens JSON
+          tok = json.load(open("docs/06-design/tokens/tokens.json", encoding="utf-8"))
+          assert "color" in tok and "typography" in tok
+          # 2. Traceability CSV
+          with open("docs/00-governance/REQUIREMENT_TRACEABILITY.csv", newline="", encoding="utf-8") as f:
+              reader = csv.DictReader(f)
+              rows = list(reader)
+          assert len(reader.fieldnames) == 15
+          valid_roles = {"CUSTOMER", "SUPER_ADMIN"}
+          for r in rows:
+              rs = {x.strip() for x in r["Human_Role"].split(";") if x.strip()}
+              assert rs and rs.issubset(valid_roles), f"Invalid role in {r['Requirement_ID']}"
+          # 3. Markdown relative links
+          for base_dir in ("docs", "."):
+              items = ["README.md"] if base_dir == "." else [
+                  os.path.join(dp, fn) for dp, _, fns in os.walk("docs") for fn in fns if fn.endswith(".md")
+              ]
+              for p in items:
+                  txt = open(p, encoding="utf-8").read()
+                  d = os.path.dirname(p) or "."
+                  for lk in re.findall(r'\[[^\]]+\]\(([^)]+)\)', txt):
+                      if lk.startswith("http") or lk.startswith("#"):
+                          continue
+                      assert os.path.exists(os.path.normpath(os.path.join(d, lk))), f"Broken link in {p}: {lk}"
+          print(f"OK: {len(rows)} traceability rows + tokens.json + relative links clean")
+          PY
+          python3 -m py_compile platform/local-simulators/seed.py
+          bash -n scripts/dev.sh
+
+      - name: Check deterministic synthetic seed output
+        run: |
+          python3 platform/local-simulators/seed.py
+          cp platform/local-simulators/generated/synthetic-seed.json /tmp/seed1.json
+          python3 platform/local-simulators/seed.py
+          diff -u /tmp/seed1.json platform/local-simulators/generated/synthetic-seed.json
+          grep -q '"mode": "SIMULATED"' platform/local-simulators/generated/synthetic-seed.json
+
+      - name: Basic secret pattern scan
+        run: |
+          if grep -rnE '(gho_[A-Za-z0-9]{20,}|ghp_[A-Za-z0-9]{20,}|sk-[A-Za-z0-9]{20,}|AKIA[0-9A-Z]{16}|BEGIN (RSA|OPENSSH|PRIVATE|EC) KEY)' --exclude-dir=.git .; then
+            echo "Potential secret detected!"
+            exit 1
+          fi
+          echo "No secret patterns detected."

@@ -2,7 +2,7 @@
 
 A **multi-institution financial-services technology platform** (India-first starting point) built around domain-driven microservices, a bidirectional partner/API integration platform, event-driven processing, and independent service data ownership.
 
-> **Current Phase:** `P00`–`P01` complete; `P02` Territory B locked (`PDR-028`, trademark/name check pending `OQ-001`); `P03` & `P04` doc/token baselines complete (Figma files & live usability tests `PENDING`); **`P05` (Repo & Local Dev Platform — Java 25 LTS locked per `PDR-023`)** is next!  
+> **Current Phase:** `P00`–`P01` complete; `P02`–`P04` design/IA/token baselines locked (`PDR-028`, live Figma & trademark check `PENDING`); **`P05` repo scaffold, Compose profiles, CI & synthetic seeders complete** (container boot `PENDING` host repairs: Java 25 LTS & Docker Desktop)  
 > **Operating Mode Baseline:** `SIMULATED` (zero-cash local development using synthetic data only — **no real PII, live funds, or product application code exists yet**)  
 > **Human Application Roles:** `CUSTOMER` and `SUPER_ADMIN` only (`PDR-004`). Partner/institutional API consumers use scoped machine identities.
 
@@ -31,6 +31,7 @@ The `P00` governance baseline and `P01` discovery baseline are complete under `d
 - [SCOPE_AND_OPERATING_MODES.md](docs/00-governance/SCOPE_AND_OPERATING_MODES.md) — Product surfaces, 2 human roles vs. machine identities, 4 backlog activation labels, 4 runtime operating modes, authority matrix, and initial out-of-scope boundaries
 - [PHASE_DEPENDENCY_GRAPH.md](docs/00-governance/PHASE_DEPENDENCY_GRAPH.md) — Full `P00`–`P25` dependency graph (Mermaid), Blueprint `Stage A`–`Stage G` mapping, phase exit criteria, and parallel tracks
 - [RELEASE_GATES.md](docs/00-governance/RELEASE_GATES.md) — 8 release gates (`G1`–`G8`), 20-point Definition of Done, 15 module handoff artefacts, 12 zero-tolerance financial invariants, anti-generic-AI design gate, and quality metrics framework
+- [THIRD_PARTY_LICENSE_REGISTER.md](docs/00-governance/THIRD_PARTY_LICENSE_REGISTER.md) — Living open-source, font, and model-weight licence register (`PDR-010`)
 
 ### Completed (`P01` — Market, User, Provider & Regulatory Discovery)
 - [PRODUCT_VISION_AND_BUSINESS_MODEL.md](docs/01-product/PRODUCT_VISION_AND_BUSINESS_MODEL.md) — Vision, 10 commercial licensing modules, contract-dependent revenue streams, and zero-cash vs. funded production economics
@@ -61,17 +62,24 @@ The `P00` governance baseline and `P01` discovery baseline are complete under `d
 - [SCREEN_STATE_INVENTORY.md](docs/06-design/SCREEN_STATE_INVENTORY.md) — Complete state-variant matrix (loading/empty/error/offline/pending/`UNKNOWN`/success/disabled/denied) + data-source & outcome rules
 - [USABILITY_TESTS.md](docs/08-research/USABILITY_TESTS.md) — 7 task scripts & capture template *(0 sessions run yet — `PENDING`)*
 
-### Planned Documentation Directories (`P05`–`P25`)
+### Completed (`P05` — Repository, Architecture Context & Delivery Baseline)
+- [SYSTEM_CONTEXT.md](docs/03-architecture/SYSTEM_CONTEXT.md) — High-level Mermaid system context, 29-schema DB ownership, gateway/outbox/adapter/multi-tenancy principles
+- [LOCAL_DEVELOPMENT_GUIDE.md](docs/07-delivery/LOCAL_DEVELOPMENT_GUIDE.md) — Host repair commands (`openjdk@25`, `docker-desktop`, `node@24`), 16 GiB RAM Compose profiles, quickstart
+- [DEFINITION_OF_DONE.md](docs/07-delivery/DEFINITION_OF_DONE.md) — Service activation checklist linking `G1`–`G8` and 20-point DoD
+- [SERVICE_READINESS_CHECKLIST.md](docs/07-delivery/SERVICE_READINESS_CHECKLIST.md) — Pre-`P24`/`P25` readiness matrix across contract, security, finance, resilience, observability, ops, compliance
+- Repository scaffold: [apps/](apps/README.md), [services/](services/README.md), [contracts/](contracts/README.md), `platform/docker-compose.yml`, `platform/postgres/init/01-schemas.sql`, `platform/gateway/apisix.yaml`, `platform/observability/*`, `platform/local-simulators/seed.py`, `scripts/dev.sh`, `.github/workflows/ci.yml`, `.env.example`
+
+### Planned Documentation Directories (`P06`–`P25`)
 ```text
 /docs
-  /00-governance   # P00 complete (+ THIRD_PARTY_LICENSE_REGISTER.md in P05/P20)
+  /00-governance   # P00 + THIRD_PARTY_LICENSE_REGISTER.md complete
   /01-product      # P01 complete (all 6 docs present)
   /02-regulatory   # P01 complete (legal sign-off pending G7 in P25)
-  /03-architecture # System context, DDD context map, microservices, data ownership, API/event/state/resilience (P05–P09)
+  /03-architecture # P05 SYSTEM_CONTEXT.md complete (+ DDD/API/event/state/resilience in P06–P09)
   /04-integrations # Provider onboarding, API catalogue, adapters, canonical models, webhooks, sync, contract tests (P07–P10)
   /05-security     # Threat model, security baseline, secrets/keys, audit & dual control (P06)
   /06-design       # P02–P04 docs & tokens complete (live Figma & final logo SVG pending OQ-001)
-  /07-delivery     # Roadmap, acceptance criteria, readiness checklist, DoD, test strategy, runbooks (P05+)
+  /07-delivery     # P05 guides/checklists complete (+ roadmap/test/runbooks in P24–P25)
   /08-research     # P01 & P04 test plan complete (live findings pending)
 ```
 

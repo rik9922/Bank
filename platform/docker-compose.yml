@@ -1,0 +1,162 @@
+# Multi-Institution Financial Services Platform — Local Stack (16 GiB RAM Profiles)
+# Operating Mode: SIMULATED ONLY (synthetic data, zero real PII, zero live funds)
+# Profiles (PDR-027):
+#   core          -> postgres, valkey, rabbitmq, keycloak, mailpit
+#   gateway       -> apisix
+#   storage       -> seaweedfs
+#   observability -> otel-collector, prometheus, grafana, jaeger
+#   workflow      -> temporal (uses postgres profile DB; add schema in P09)
+#
+# Usage:
+#   docker compose -f platform/docker-compose.yml --env-file .env --profile core up -d
+#   docker compose -f platform/docker-compose.yml --env-file .env --profile core --profile observability up -d
+
+name: finplatform-local
+
+services:
+  postgres:
+    image: pgvector/pgvector:pg17
+    profiles: ["core"]
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-platform_dev}
+      POSTGRES_USER: ${POSTGRES_USER:-platform_local}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-change_me_local_only_pg}
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./postgres/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-platform_local} -d ${POSTGRES_DB:-platform_dev}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    mem_limit: 1024m
+
+  valkey:
+    image: valkey/valkey:8-alpine
+    profiles: ["core"]
+    restart: unless-stopped
+    ports:
+      - "${VALKEY_PORT:-6379}:6379"
+    healthcheck:
+      test: ["CMD", "valkey-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    mem_limit: 256m
+
+  rabbitmq:
+    image: rabbitmq:4.2-management-alpine
+    profiles: ["core"]
+    restart: unless-stopped
+    environment:
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_DEFAULT_USER:-platform_local}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_DEFAULT_PASS:-change_me_local_only_rmq}
+    ports:
+      - "${RABBITMQ_PORT:-5672}:5672"
+      - "${RABBITMQ_MGMT_PORT:-15672}:15672"
+    volumes:
+      - rabbitmq_data:/var/lib/rabbitmq
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 15s
+      timeout: 10s
+      retries: 5
+    mem_limit: 512m
+
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.2
+    profiles: ["core"]
+    restart: unless-stopped
+    command: start-dev
+    environment:
+      KC_BOOTSTRAP_ADMIN_USERNAME: ${KEYCLOAK_ADMIN:-local_admin}
+      KC_BOOTSTRAP_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD:-change_me_local_only_kc}
+      KC_HEALTH_ENABLED: "true"
+    ports:
+      - "${KEYCLOAK_PORT:-8081}:8080"
+    mem_limit: 768m
+
+  mailpit:
+    image: axllent/mailpit:latest
+    profiles: ["core"]
+    restart: unless-stopped
+    ports:
+      - "${MAILPIT_SMTP_PORT:-1025}:1025"
+      - "${MAILPIT_UI_PORT:-8025}:8025"
+    mem_limit: 128m
+
+  apisix:
+    image: apache/apisix:3.11.0-debian
+    profiles: ["gateway"]
+    restart: unless-stopped
+    environment:
+      APISIX_STAND_ALONE: "true"
+    ports:
+      - "${APISIX_PORT:-9080}:9080"
+    volumes:
+      - ./gateway/apisix.yaml:/usr/local/apisix/conf/apisix.yaml:ro
+    mem_limit: 384m
+
+  seaweedfs:
+    image: chrislusf/seaweedfs:latest
+    profiles: ["storage"]
+    restart: unless-stopped
+    command: "server -s3 -s3.port=8333 -dir=/data"
+    ports:
+      - "${SEAWEED_S3_PORT:-8333}:8333"
+    volumes:
+      - seaweed_data:/data
+    mem_limit: 384m
+
+  otel-collector:
+    image: otel/opentelemetry-collector-contrib:0.120.0
+    profiles: ["observability"]
+    restart: unless-stopped
+    command: ["--config=/etc/otelcol/config.yaml"]
+    volumes:
+      - ./observability/otel-collector-config.yaml:/etc/otelcol/config.yaml:ro
+    ports:
+      - "${OTEL_GRPC_PORT:-4317}:4317"
+      - "${OTEL_HTTP_PORT:-4318}:4318"
+    mem_limit: 256m
+
+  jaeger:
+    image: jaegertracing/all-in-one:1.67.0
+    profiles: ["observability"]
+    restart: unless-stopped
+    environment:
+      COLLECTOR_OTLP_ENABLED: "true"
+    ports:
+      - "${JAEGER_UI_PORT:-16686}:16686"
+    mem_limit: 384m
+
+  prometheus:
+    image: prom/prometheus:v3.2.1
+    profiles: ["observability"]
+    restart: unless-stopped
+    volumes:
+      - ./observability/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+    ports:
+      - "${PROMETHEUS_PORT:-9090}:9090"
+    mem_limit: 384m
+
+  grafana:
+    image: grafana/grafana:11.6.0
+    profiles: ["observability"]
+    restart: unless-stopped
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:-change_me_local_only_gf}
+    ports:
+      - "${GRAFANA_PORT:-3001}:3000"
+    volumes:
+      - grafana_data:/var/lib/grafana
+    mem_limit: 384m
+
+volumes:
+  postgres_data:
+  rabbitmq_data:
+  seaweed_data:
+  grafana_data:

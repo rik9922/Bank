@@ -86,9 +86,10 @@ env/
 models/
 weights/
 
-# Local synthetic documents & uploads (never real customer KYC)
+# Local synthetic documents, generated seeds & uploads (never real customer KYC)
 uploads/
 documents-local/
+platform/local-simulators/generated/
 *.sqlite
 *.sqlite3
 *.db

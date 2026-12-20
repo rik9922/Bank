@@ -1,0 +1,16 @@
+# Apache APISIX Standalone Declarative Config (P05 Baseline — SIMULATED mode)
+# Gateway is defence-in-depth only; every owning service MUST re-verify authz & tenant isolation (PDR-003).
+# Full routes & plugins are added in P06 (OIDC/JWT, tenant headers, rate limits).
+
+routes:
+  - id: health-check
+    uri: /healthz
+    upstream:
+      type: roundrobin
+      nodes:
+        "127.0.0.1:8080": 1
+    plugins:
+      mocking:
+        response_status: 200
+        response_example: '{"status":"ok","mode":"SIMULATED","component":"apisix-gateway"}'
+#END
