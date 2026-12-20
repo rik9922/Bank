@@ -49,6 +49,7 @@ print(f"tokens.json OK | traceability rows={len(rows)}")
 PY
     python3 -m py_compile "$ROOT_DIR/platform/local-simulators/seed.py"
     bash -n "$ROOT_DIR/scripts/dev.sh"
+    bash -n "$ROOT_DIR/scripts/verify-live-infra.sh"
     ruby -e '
       require "yaml"
       %w[

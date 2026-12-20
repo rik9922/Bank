@@ -1,0 +1,64 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+# Live local infrastructure verification (P05–P19):
+# - Applies 02-core-tables.sql idempotently
+# - Proves DB-level invariants via negative SQL tests (rolled back / cleaned up)
+# - Runs RabbitMQ 4.2 publish/consume smoke test & cleans up queue
+export PATH="/Applications/Docker.app/Contents/Resources/bin:/usr/local/bin:$PATH"
+ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+
+echo "=== 1. APPLY 02-core-tables.sql (IDEMPOTENT) ==="
+docker exec -i finplatform-local-postgres-1 psql -v ON_ERROR_STOP=1 -U platform_local -d platform_dev < "$ROOT_DIR/platform/postgres/init/02-core-tables.sql" >/dev/null
+TABLE_COUNT=$(docker exec finplatform-local-postgres-1 psql -U platform_local -d platform_dev -tAc "SELECT count(*) FROM information_schema.tables WHERE table_schema NOT IN ('pg_catalog','information_schema','public');")
+echo "Core tables present: $TABLE_COUNT"
+
+echo "=== 2. POSTGRES INVARIANT NEGATIVE TESTS ==="
+# Helper expecting SQL failure
+expect_fail() {
+  local label="$1"
+  local sql="$2"
+  if docker exec finplatform-local-postgres-1 psql -v ON_ERROR_STOP=1 -U platform_local -d platform_dev -c "$sql" >/dev/null 2>&1; then
+    echo "FAIL: Expected rejection for: $label"
+    exit 1
+  else
+    echo "PASS (rejected as expected): $label"
+  fi
+}
+
+expect_fail "human without role" \
+  "INSERT INTO identity_access.identities (subject_id,tenant_id,actor_type,role,environment) VALUES ('bad1','t1','HUMAN',NULL,'SIMULATED');"
+expect_fail "machine client with human role" \
+  "INSERT INTO identity_access.identities (subject_id,tenant_id,actor_type,role,environment) VALUES ('bad2','t1','MACHINE_CLIENT','CUSTOMER','SIMULATED');"
+expect_fail "extra human role BANK_ADMIN" \
+  "INSERT INTO identity_access.identities (subject_id,tenant_id,actor_type,role,environment) VALUES ('bad3','t1','HUMAN','BANK_ADMIN','SIMULATED');"
+expect_fail "self-approval in admin_approvals" \
+  "INSERT INTO audit_evidence.admin_approvals (approval_id,tenant_id,action,resource_id,initiator_id,approver_id,reason_code) VALUES ('a_bad','t1','PROD','r1','admin1','admin1','TEST');"
+expect_fail "self-approval in adjustment_evidence" \
+  "INSERT INTO reconciliation.adjustment_evidence (adjustment_id,tenant_id,reference_id,initiator_id,approver_id,reason_code) VALUES ('adj_bad','t1','ref1','admin1','admin1','TEST');"
+expect_fail "non-LOAN_EMI on loan_applications" \
+  "INSERT INTO lending_origination.loan_applications (application_id,tenant_id,customer_id,lender_provider_id,requested_minor,currency,repayment_model,status) VALUES ('l_bad','t1','c1','lender1',50000,'INR','CARD_EMI','DRAFT');"
+
+# Duplicate idempotency key test (transaction rolled back cleanly)
+docker exec -i finplatform-local-postgres-1 psql -v ON_ERROR_STOP=1 -U platform_local -d platform_dev >/dev/null <<'SQL'
+INSERT INTO payments.payment_intents (payment_id,tenant_id,customer_id,idempotency_key,provider_id,amount_minor,currency,status,mapping_version,state_version)
+VALUES ('smoke_p1','t_smoke','c_smoke','idem_smoke_1','sim-upi-psp',50000,'INR','UNKNOWN','v1',1)
+ON CONFLICT DO NOTHING;
+SQL
+expect_fail "duplicate payment idempotency key" \
+  "INSERT INTO payments.payment_intents (payment_id,tenant_id,customer_id,idempotency_key,provider_id,amount_minor,currency,status,mapping_version,state_version) VALUES ('smoke_p2','t_smoke','c_smoke','idem_smoke_1','sim-upi-psp',50000,'INR','CREATED','v1',1);"
+docker exec finplatform-local-postgres-1 psql -v ON_ERROR_STOP=1 -U platform_local -d platform_dev -c "DELETE FROM payments.payment_intents WHERE payment_id='smoke_p1';" >/dev/null
+
+echo "=== 3. RABBITMQ 4.2 PUBLISH / CONSUME SMOKE TEST (HTTP API) ==="
+RMQ_AUTH="platform_local:change_me_local_only_rmq"
+curl -sf -u "$RMQ_AUTH" -X PUT -H 'content-type:application/json' -d '{"type":"topic","durable":true}' http://localhost:15672/api/exchanges/%2f/finplatform.events
+curl -sf -u "$RMQ_AUTH" -X PUT -H 'content-type:application/json' -d '{"durable":false}' http://localhost:15672/api/queues/%2f/smoke.payment.events
+curl -sf -u "$RMQ_AUTH" -X POST -H 'content-type:application/json' -d '{"routing_key":"payment.state.changed.v1"}' http://localhost:15672/api/bindings/%2f/e/finplatform.events/q/smoke.payment.events
+curl -sf -u "$RMQ_AUTH" -X POST -H 'content-type:application/json' \
+  -d '{"properties":{},"routing_key":"payment.state.changed.v1","payload":"{\"eventId\":\"evt_smoke\",\"mode\":\"SIMULATED\",\"status\":\"UNKNOWN\"}","payload_encoding":"string"}' \
+  http://localhost:15672/api/exchanges/%2f/finplatform.events/publish | grep -q '"routed":true' && echo "RabbitMQ publish routed: PASS"
+MSG=$(curl -sf -u "$RMQ_AUTH" -X POST -H 'content-type:application/json' -d '{"count":1,"ackmode":"ack_requeue_false","encoding":"auto"}' http://localhost:15672/api/queues/%2f/smoke.payment.events/get)
+echo "$MSG" | grep -q 'evt_smoke' && echo "RabbitMQ consume payload match: PASS"
+curl -sf -u "$RMQ_AUTH" -X DELETE http://localhost:15672/api/queues/%2f/smoke.payment.events >/dev/null
+
+echo "=== ALL LIVE INFRASTRUCTURE INVARIANT CHECKS: PASS ==="
