@@ -173,3 +173,20 @@ jobs:
         run: |
           npm ci
           npm run build
+
+  web-public-website:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Node 24 LTS
+        uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: apps/public-website/package-lock.json
+      - name: Build public website (Next.js)
+        working-directory: apps/public-website
+        run: |
+          npm ci
+          npm run build

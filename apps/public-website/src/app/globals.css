@@ -1,0 +1,130 @@
+/* Territory B — Contemporary Institutional Tokens (docs/06-design/tokens/tokens.json, PDR-028) */
+:root {
+  --color-bg-canvas: #F6F8F9;
+  --color-bg-surface: #FFFFFF;
+  --color-bg-surface-subtle: #EDF1F4;
+  --color-text-primary: #0F1E30;
+  --color-text-secondary: #435568;
+  --color-text-muted: #5B6B7C;
+  --color-text-inverse: #FFFFFF;
+  --color-border-subtle: #DCE3E9;
+  --color-border-strong: #6D7D8E;
+  --color-brand-primary: #0B6B58;
+  --color-brand-primary-hover: #085445;
+  --color-brand-tint: #E8F4F0;
+  --color-status-warning-text: #8A4B08;
+  --color-status-warning-bg: #FDF3E3;
+  --color-status-danger-text: #9E1C20;
+  --color-status-danger-bg: #FDECEC;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --font-sans: "Inter", "Noto Sans Devanagari", system-ui, -apple-system, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, monospace;
+}
+
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  font-family: var(--font-sans);
+  font-size: 15px;
+  line-height: 1.6;
+  color: var(--color-text-primary);
+  background: var(--color-bg-canvas);
+}
+
+:focus-visible { outline: 2px solid var(--color-brand-primary); outline-offset: 2px; }
+a { color: var(--color-brand-primary); text-decoration: none; }
+a:hover { text-decoration: underline; }
+
+.container { max-width: 1120px; margin: 0 auto; padding: 0 24px; }
+.demo-strip {
+  background: var(--color-status-warning-bg);
+  color: var(--color-status-warning-text);
+  font-size: 12px;
+  font-weight: 600;
+  padding: 6px 24px;
+  text-align: center;
+  border-bottom: 1px solid #ecd5b0;
+}
+.header {
+  background: var(--color-bg-surface);
+  border-bottom: 1px solid var(--color-border-subtle);
+  padding: 14px 0;
+}
+.header-inner {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+.brand { font-weight: 700; font-size: 16px; color: var(--color-text-primary); }
+.nav { display: flex; gap: 18px; align-items: center; flex-wrap: wrap; font-size: 14px; }
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 9px 16px;
+  border-radius: var(--radius-md);
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  border: 1px solid var(--color-border-strong);
+  background: var(--color-bg-surface);
+  color: var(--color-text-primary);
+}
+.btn-primary {
+  background: var(--color-brand-primary);
+  border-color: var(--color-brand-primary);
+  color: var(--color-text-inverse);
+}
+.btn-primary:hover { background: var(--color-brand-primary-hover); text-decoration: none; }
+
+.hero { padding: 56px 0 40px; }
+.hero h1 { font-size: clamp(30px, 4vw, 44px); line-height: 1.15; letter-spacing: -0.02em; margin: 0 0 16px; max-width: 780px; }
+.hero p { font-size: 17px; color: var(--color-text-secondary); max-width: 700px; margin: 0 0 24px; }
+.grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; margin: 20px 0 40px; }
+.card {
+  background: var(--color-bg-surface);
+  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--radius-lg);
+  padding: 20px;
+}
+.card h2, .card h3 { margin: 0 0 8px; font-size: 17px; }
+.card p { margin: 0; color: var(--color-text-secondary); font-size: 14px; }
+.section { padding: 28px 0; }
+.section h2 { font-size: 24px; margin: 0 0 8px; letter-spacing: -0.01em; }
+.lead { color: var(--color-text-secondary); margin: 0 0 20px; max-width: 720px; }
+.tag {
+  display: inline-block;
+  font-size: 11px;
+  font-weight: 600;
+  padding: 2px 8px;
+  border-radius: 4px;
+  background: var(--color-brand-tint);
+  color: var(--color-brand-primary);
+  margin-bottom: 10px;
+}
+label { display: block; font-size: 13px; font-weight: 500; margin-bottom: 4px; }
+input, select, textarea {
+  width: 100%;
+  font-family: inherit;
+  font-size: 14px;
+  padding: 9px 12px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--color-border-strong);
+  background: var(--color-bg-surface);
+  color: var(--color-text-primary);
+}
+.field { margin-bottom: 14px; }
+.error { background: var(--color-status-danger-bg); color: var(--color-status-danger-text); padding: 10px 12px; border-radius: var(--radius-md); font-size: 13px; margin-bottom: 12px; }
+.ok { background: var(--color-brand-tint); color: var(--color-brand-primary); padding: 12px; border-radius: var(--radius-md); font-size: 14px; margin-top: 12px; }
+.footer {
+  margin-top: 48px;
+  border-top: 1px solid var(--color-border-subtle);
+  background: var(--color-bg-surface);
+  padding: 28px 0;
+  color: var(--color-text-muted);
+  font-size: 13px;
+}
