@@ -2,8 +2,8 @@
 
 A **multi-institution financial-services technology platform** (India-first starting point) built around domain-driven microservices, a bidirectional partner/API integration platform, event-driven processing, and independent service data ownership.
 
-> **Current Phase:** **`54/54` §41 docs** (`61/61` indexed) + **6 Java 25 cores (`25/25` tests)** + **`P20` Python `3.12` `document-ai` (`3/3` tests)** + **ALL 3 client apps (`0` vulns)** + **ALL 11 Docker services live** (`~1.06 GiB` RAM) + **16 DB-invariant tables & RabbitMQ 4.2 verified**.  
-> **Operating Mode Baseline:** `SIMULATED` (zero-cash local development using synthetic data only — **no real PII, live funds, or product application code exists yet**)  
+> **Current Phase:** **`54/54` §41 docs** (`61/61` indexed) + **6 Java 25 cores (`25/25` tests)** + **`P20` Python `3.12` `document-ai` (`3/3` tests)** + **7 fault-injecting local HTTP simulators (`6/6` tests)** + **ALL 3 client apps (`0` vulns)** + **ALL 11 Docker services live** (`~1.06 GiB` RAM) + **16 DB-invariant tables & RabbitMQ 4.2 verified**.  
+> **Operating Mode Baseline:** `SIMULATED` (zero-cash local development using synthetic data only — **no real PII, live funds, or production partner credentials**)  
 > **Human Application Roles:** `CUSTOMER` and `SUPER_ADMIN` only (`PDR-004`). Partner/institutional API consumers use scoped machine identities.
 
 ---
@@ -12,10 +12,10 @@ A **multi-institution financial-services technology platform** (India-first star
 
 | Surface | Target Stack | Purpose | Status |
 |---|---|---|---|
-| **Customer Mobile App** | Flutter + Dart (Android / iOS) | Unified banking access, payments, cards, lending/EMI, bills, recharge, deposits, activity, consent, and support | Planned (`P11`–`P17`) |
-| **Super Admin Web Console** | React + TypeScript + Vite | Control room, customer 360, tenant/institution setup, provider onboarding, API catalogue/mapping, catalogue sync, financial ops, reconciliation, risk/compliance, governance | Planned (`P07`–`P10`, `P21`) |
-| **Public Marketing Website** | Next.js + TypeScript | Platform story, modular licensing, truthful security/architecture pages, demo/partner enquiry forms | Planned (`P22`) |
-| **Partner / Developer Portal** | React/Next.js + TypeScript | Separate institutional API product & sandbox portal (initially Super Admin-managed; no extra human role in main app) | Later (`P23`) |
+| **Customer Mobile App** | Flutter `3.50.1` + Dart `3.14.0` (`material_ui`) | Unified banking access, payments, cards, lending/EMI, bills, recharge, deposits, activity, consent, and support | Shell built & tested (`P11`, `4/4` pass); live API wiring next |
+| **Super Admin Web Console** | React `19` + TypeScript + Vite (`node@24`) | Control room, customer 360, tenant/institution setup, provider onboarding, API catalogue/mapping, catalogue sync, financial ops, reconciliation, risk/compliance, governance | Shell built & typechecked (`P21`, `0` vulns); live API wiring next |
+| **Public Marketing Website** | Next.js `16.5.3` (Turbopack) + TypeScript | Platform story, modular licensing, truthful security/architecture pages, demo/partner enquiry forms | Home + `/enquiry` built (`P22`, `0` vulns, `4/4` static pages) |
+| **Partner / Developer Portal** | React/Next.js + TypeScript | Separate institutional API product & sandbox portal (initially Super Admin-managed; no extra human role in main app) | Planned (`P23`) |
 
 ---
 
@@ -134,7 +134,7 @@ The `P00` governance baseline and `P01` discovery baseline are complete under `d
 | **Flutter** | Stable channel (3.50 line) | **Flutter 3.50.1** (`channel stable`, rev `ae9b586f34`, 2026-11-18). Upgrade notice shown. `FLUTTER_ROOT` unset. | `READY` |
 | **Dart** | Bundled w/ Flutter | **Dart 3.14.0** (stable, `macos_arm64`, DevTools 2.61.0). | `READY` |
 | **iOS / Android SDK** | Mobile build toolchains | **Xcode 27.3** (`27C47`). Brew casks listed: `android-commandlinetools`, `android-platform-tools`, `android-studio`. `ANDROID_HOME` unset. **`flutter doctor` / Android licenses / emulators:** `NOT CHECKED`. | `NOT CHECKED` (`DEP-003`) |
-| **Docker & Compose** | Docker + Compose for local stack | **Docker `29.10.2`**, **Compose `v5.8.1`** running (`7.75 GiB` allocated). `core` profile **live & verified** (`postgres`/`pgvector 1.0.0`/29 schemas, `valkey` `PONG`, `rabbitmq:4.2` ping+mgmt `200`, `keycloak:26.2.5` realm imported, `mailpit` `200`). | `READY` (LIVE) |
+| **Docker & Compose** | Docker + Compose for local stack | **Docker `29.10.2`**, **Compose `v5.8.1`** running (`7.75 GiB` allocated). **All 11 services across 4 profiles live & `200`/healthy** (`postgres`/`pgvector 1.0.0`/29 schemas/16 core tables, `valkey`, `rabbitmq:4.2`, `keycloak:26.2.5`, `mailpit`, `apisix`, `seaweedfs`, `otel-collector`, `jaeger`, `prometheus`, `grafana`). | `READY` (LIVE) |
 | **RabbitMQ** | RabbitMQ 4.2 | Running via Docker `rabbitmq:4.2-management-alpine` (`5672` / `15672` HTTP `200`, `Ping succeeded`). | `READY` (LIVE) |
 | **PostgreSQL** | PostgreSQL + `pgvector` | Running via Docker `pgvector/pgvector:pg17` (`vector 1.0.0`, **29 isolated schemas** verified). Host also has `17.10`/`18.6`. | `READY` (LIVE) |
 | **Cache (Valkey / Redis)** | Valkey (BSD-licensed) | Running via Docker `valkey/valkey:8-alpine` (`PONG`). Host also has `redis-server 8.10.0`. | `READY` (LIVE) |
@@ -143,12 +143,12 @@ The `P00` governance baseline and `P01` discovery baseline are complete under `d
 | **Ollama (local AI)** | Optional compact local inference | Client **0.32.15** installed; server not running. Installed model weights & commercial licences `NOT CHECKED`. | `NOT CHECKED` (`P20`) |
 | **Git / Homebrew** | VCS & package manager | Git **2.54.0** (Apple Git-157); Homebrew **7.0.21**. | `READY` |
 
-### Remediation Checklist for `P05` (Not Performed in `P00`)
-1. Repair Docker Desktop cask (or approve Colima/OrbStack/Podman) and verify `docker` + `docker compose`.
-2. Decide and pin Java **25 LTS** (install) or **21 LTS** (already installed); configure `JAVA_HOME` in local scripts.
-3. Run RabbitMQ 4.2, PostgreSQL (validated major version + `pgvector`), Valkey, Keycloak, APISIX, and observability inside modular Docker Compose profiles tuned for 16 GiB RAM.
-4. Repair Homebrew `node`/`llhttp` or explicitly prepend `node@24` (`v24.20.0`) on `PATH`.
-5. Configure `ANDROID_HOME` and run `flutter doctor` to confirm iOS/Android emulator and license status.
+### Remediation Status (Post-`P05`)
+1. ~~Docker Desktop repair~~ — **Resolved:** Docker `29.10.2` + Compose `v5.8.1` running with all 11 containers healthy/`200`.
+2. ~~Pin Java 25 LTS~~ — **Resolved:** Homebrew `openjdk@25` (`25.0.5.1`) installed; CI & scripts pass `JAVA_HOME`.
+3. ~~Run local core/gateway/storage/observability stack~~ — **Resolved:** All 4 Compose profiles live (~`1.06 GiB` RAM).
+4. **Pending (optional):** Repair default Homebrew `node`/`llhttp` (workaround: prepend `/opt/homebrew/opt/node@24/bin`).
+5. **Pending (`DEP-003`):** Configure `ANDROID_HOME` and run `flutter doctor` before Android/iOS emulator builds.
 
 ---
 

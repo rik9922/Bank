@@ -1,6 +1,6 @@
 # Client Applications (`/apps`)
 
-Boundary manifest created in `P05`. Application code is **not** scaffolded until each surface's implementation phase begins (respecting `G1` Design Gate and `PDR-011`).
+Boundary manifest created in `P05`. Three of four client surfaces are now scaffolded and passing static checks/tests in `SIMULATED` mode (API wiring to live local services via APISIX is next).
 
 | Directory (Target) | Stack | Human Role | Implementation Phase / Status |
 |---|---|---|---|

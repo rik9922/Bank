@@ -166,6 +166,18 @@ jobs:
       - name: Test assistive document-AI pipeline
         run: python3 -m unittest discover -s services/document-ai -v
 
+  python-local-simulators:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Test fault-injecting local partner simulators
+        run: python3 -m unittest discover -s platform/local-simulators -v
+
   flutter-customer-mobile:
     runs-on: ubuntu-latest
     steps:

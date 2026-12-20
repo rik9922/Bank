@@ -6,7 +6,7 @@ Core backend stack: **Java 25 LTS** (`PDR-023`) + Spring Boot 4.2.x (compatibili
 
 | Logical Domain | PostgreSQL Schema | Implementation Phase |
 |---|---|---|
-| `identity-access` | `identity_access` | **`P06` domain/policy/audit core implemented (`Java 25` + `JUnit 5`); HTTP/DB/Keycloak adapter pending Docker** |
+| `identity-access` | `identity_access` | **`P06` domain/policy/audit core (`Java 25` + `JUnit 5`, `8/8` pass); HTTP/DB/Keycloak adapter pending** |
 | `tenant-config` | `tenant_config`, `product_capability` | `P06` |
 | `customer-profile-consent` | `customer_profile_consent`, `audit_evidence` | `P06`, `P11` |
 | `partner-registry` | `partner_registry` | **`P07` 4-axis lifecycle in `services/partner-catalogue/` (`Java 25`, tested)** |
@@ -16,7 +16,7 @@ Core backend stack: **Java 25 LTS** (`PDR-023`) + Spring Boot 4.2.x (compatibili
 | `product-catalogue` | `product_catalogue` | **`P10` 3-tier LKG sync in `services/partner-catalogue/` (`Java 25`, tested)** |
 | `onboarding-kyc` | `onboarding_kyc` | `P11`, `P18` |
 | `accounts` / `beneficiaries` | `accounts`, `beneficiaries` | `P12` |
-| `payments` (orchestration + rail adapters) | `payments` | **`P13` Java 25 state machine/idempotency/`UNKNOWN`/refund core implemented & tested (`6/6`); HTTP/DB/rail adapters pending Docker** |
+| `payments` (orchestration + rail adapters) | `payments` | **`P13` Java 25 state machine/idempotency/`UNKNOWN`/refund core (`6/6` pass); HTTP/DB/rail adapters pending** |
 | `bills-recharge` | `bills_recharge` | `P14` |
 | `cards` | `cards` | **`P15` masked/tokenised issuer refs + `FREEZE_UNKNOWN` in `services/risk-cards/` (`Java 25`, tested)** |
 | `lending-origination` / `loan-servicing` / `mandates` | `lending_origination`, `loan_servicing`, `mandates` | **`P16` Java 25 KFS/APR gate, distinct EMIs & mandates core tested (`3/3`)** |
