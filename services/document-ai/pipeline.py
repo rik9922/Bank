@@ -87,7 +87,8 @@ def extract_assistive(
             name=name,
             value=value,
             confidence=conf,
-            needs_human_review=conf < CONFIDENCE_REVIEW_THRESHOLD or name in {"pan", "id_number", "income", "name"},
+            needs_human_review=conf < CONFIDENCE_REVIEW_THRESHOLD
+            or name.strip().lower() in {"pan", "id_number", "income", "name"},
             ai_generated=True,
         )
         for name, value, conf in raw_fields

@@ -23,6 +23,6 @@ Core backend stack: **Java 25 LTS** (`PDR-023`) + Spring Boot 4.2.x (compatibili
 | `deposits-savings` / `rewards` | `deposits_savings` | **`P17` Java 25 savings goals, partner deposits & idempotent rewards core tested (`3/3`)** |
 | `risk-compliance` | `risk_compliance` | **`P18` deterministic risk rules + reason codes + kill switch in `services/risk-cards/` (`Java 25`, tested)** |
 | `reconciliation` / `platform-subledger` / `disputes-support` | `reconciliation`, `platform_subledger`, `disputes_support` | **`P19` Java 25 recon engine + dual-control adjustment + balanced commercial subledger tested (`3/3`)** |
-| `document-ai` (Python/FastAPI) | `document_ai` | **`P20` Python `3.12` assistive extraction/lineage/fallback core tested (`3/3`); FastAPI & weights pending `OQ-008`** |
+| `document-ai` (Python/HTTP worker) | `document_ai` | **`P20` Python `3.12` assistive pipeline + isolated HTTP worker tested (`6/6`); weights pending `OQ-008`** |
 | `notifications-activity` / `workflow` / `reporting` | `notifications_activity`, `workflow`, `reporting` | `P09`, `P11`, `P21` |
 | `platform-api` (live vertical slice) | Reads/writes `payments`, `webhook_gateway` via JDBC | **Live Java 25 HTTP + PostgreSQL (`:5433`) + RabbitMQ `4.2` + Simulators (`:8099`) verified via `scripts/verify-vertical-slice.sh`** |
