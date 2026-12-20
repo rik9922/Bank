@@ -69,3 +69,34 @@ jobs:
             exit 1
           fi
           echo "No secret patterns detected."
+
+  java-identity-access:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Java 25 LTS
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "25"
+          cache: maven
+      - name: Test identity-access domain core
+        run: mvn -B -f services/identity-access/pom.xml test
+
+  flutter-customer-mobile:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - name: Analyze & test customer-mobile
+        working-directory: apps/customer-mobile
+        run: |
+          flutter pub get
+          flutter analyze
+          flutter test

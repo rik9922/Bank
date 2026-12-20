@@ -6,7 +6,7 @@ Core backend stack: **Java 25 LTS** (`PDR-023`) + Spring Boot 4.2.x (compatibili
 
 | Logical Domain | PostgreSQL Schema | Implementation Phase |
 |---|---|---|
-| `identity-access` | `identity_access` | `P06` |
+| `identity-access` | `identity_access` | **`P06` domain/policy/audit core implemented (`Java 25` + `JUnit 5`); HTTP/DB/Keycloak adapter pending Docker** |
 | `tenant-config` | `tenant_config`, `product_capability` | `P06` |
 | `customer-profile-consent` | `customer_profile_consent`, `audit_evidence` | `P06`, `P11` |
 | `partner-registry` | `partner_registry` | `P07` |
