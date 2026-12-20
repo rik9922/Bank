@@ -128,3 +128,20 @@ jobs:
           flutter pub get
           flutter analyze
           flutter test
+
+  web-super-admin:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Node 24 LTS
+        uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: apps/super-admin/package-lock.json
+      - name: Typecheck & build super-admin console
+        working-directory: apps/super-admin
+        run: |
+          npm ci
+          npm run build
