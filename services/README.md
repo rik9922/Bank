@@ -9,11 +9,11 @@ Core backend stack: **Java 25 LTS** (`PDR-023`) + Spring Boot 4.2.x (compatibili
 | `identity-access` | `identity_access` | **`P06` domain/policy/audit core implemented (`Java 25` + `JUnit 5`); HTTP/DB/Keycloak adapter pending Docker** |
 | `tenant-config` | `tenant_config`, `product_capability` | `P06` |
 | `customer-profile-consent` | `customer_profile_consent`, `audit_evidence` | `P06`, `P11` |
-| `partner-registry` | `partner_registry` | `P07` |
-| `integration-management` / `api-catalogue` | `integration_config`, `api_catalogue` | `P08` |
-| `provider-adapter-runtime` / `canonical-mapping` | `canonical_mapping` | `P08` |
+| `partner-registry` | `partner_registry` | **`P07` 4-axis lifecycle in `services/partner-catalogue/` (`Java 25`, tested)** |
+| `integration-management` / `api-catalogue` | `integration_config`, `api_catalogue` | `P08` (canonical mapper in `partner-catalogue`) |
+| `provider-adapter-runtime` / `canonical-mapping` | `canonical_mapping` | **`P08` alpha/beta canonical mapper in `services/partner-catalogue/` (`Java 25`, tested)** |
 | `webhook-gateway` | `webhook_gateway` | `P09` |
-| `product-catalogue` | `product_catalogue` | `P10` |
+| `product-catalogue` | `product_catalogue` | **`P10` 3-tier LKG sync in `services/partner-catalogue/` (`Java 25`, tested)** |
 | `onboarding-kyc` | `onboarding_kyc` | `P11`, `P18` |
 | `accounts` / `beneficiaries` | `accounts`, `beneficiaries` | `P12` |
 | `payments` (orchestration + rail adapters) | `payments` | **`P13` Java 25 state machine/idempotency/`UNKNOWN`/refund core implemented & tested (`6/6`); HTTP/DB/rail adapters pending Docker** |

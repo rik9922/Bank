@@ -2,7 +2,7 @@
 
 A **multi-institution financial-services technology platform** (India-first starting point) built around domain-driven microservices, a bidirectional partner/API integration platform, event-driven processing, and independent service data ownership.
 
-> **Current Phase:** **`54/54` §41 docs** (`61/61` indexed) + **`P06` `services/identity-access/`** (`Java 25`, `8/8` JUnit tests) + **`P13` `services/payments/`** (`Java 25`, `6/6` JUnit tests) + **`P11` `apps/customer-mobile/`** (`Flutter 3.50.1`, `0` analyze issues, `4/4` tests). **Docker Desktop repair** (`brew reinstall --cask docker-desktop`) remains to boot DB/broker/Keycloak containers.  
+> **Current Phase:** **`54/54` §41 docs** (`61/61` indexed) + **3 tested Java 25 LTS service cores** (`identity-access` `8/8`, `payments` `6/6`, `partner-catalogue` `3/3` = **`17/17` JUnit tests**) + **`P11` `apps/customer-mobile/`** (`Flutter 3.50.1`, `0` analyze issues, `4/4` tests). **Docker Desktop repair** (`brew reinstall --cask docker-desktop`) remains to boot DB/broker/Keycloak containers.  
 > **Operating Mode Baseline:** `SIMULATED` (zero-cash local development using synthetic data only — **no real PII, live funds, or product application code exists yet**)  
 > **Human Application Roles:** `CUSTOMER` and `SUPER_ADMIN` only (`PDR-004`). Partner/institutional API consumers use scoped machine identities.
 
