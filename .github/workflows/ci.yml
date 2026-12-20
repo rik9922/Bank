@@ -168,6 +168,20 @@ jobs:
       - name: Test deposits, savings goals & rewards core
         run: mvn -B -f services/deposits-savings/pom.xml test
 
+  java-webhook-gateway:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Java 25 LTS
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "25"
+          cache: maven
+      - name: Test webhook gateway HMAC, replay, dedup & DLQ core
+        run: mvn -B -f services/webhook-gateway/pom.xml test
+
   python-document-ai:
     runs-on: ubuntu-latest
     steps:

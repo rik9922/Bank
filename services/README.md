@@ -12,7 +12,7 @@ Core backend stack: **Java 25 LTS** (`PDR-023`) + Spring Boot 4.2.x (compatibili
 | `partner-registry` | `partner_registry` | **`P07` 4-axis lifecycle in `services/partner-catalogue/` (`Java 25`, tested)** |
 | `integration-management` / `api-catalogue` | `integration_config`, `api_catalogue` | `P08` (canonical mapper in `partner-catalogue`) |
 | `provider-adapter-runtime` / `canonical-mapping` | `canonical_mapping` | **`P08` alpha/beta canonical mapper in `services/partner-catalogue/` (`Java 25`, tested)** |
-| `webhook-gateway` | `webhook_gateway` | `P09` |
+| `webhook-gateway` | `webhook_gateway` | **`P09` Java 25 HMAC-SHA256, replay-window, inbox dedup, OOO guard & audited DLQ replay tested (`3/3`)** |
 | `product-catalogue` | `product_catalogue` | **`P10` 3-tier LKG sync in `services/partner-catalogue/` (`Java 25`, tested)** |
 | `onboarding-kyc` | `onboarding_kyc` | `P11`, `P18` |
 | `accounts` / `beneficiaries` | `accounts`, `beneficiaries` | `P12` |

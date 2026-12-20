@@ -44,6 +44,8 @@ expect_fail "platform_holds_funds=TRUE in savings_goals" \
   "INSERT INTO deposits_savings.savings_goals (goal_id,tenant_id,customer_id,provider_id,title,target_minor,contributed_minor,currency,status,platform_holds_funds) VALUES ('g_bad','t1','c1','sim-bank-alpha','Bad',100000,0,'INR','ACTIVE',TRUE);"
 expect_fail "platform_holds_funds=TRUE in deposit_references" \
   "INSERT INTO deposits_savings.deposit_references (deposit_ref,tenant_id,customer_id,issuer_provider_id,deposit_type,principal_minor,currency,interest_rate_bps,tenure_days,platform_holds_funds,early_withdrawal_disclosure,operating_mode) VALUES ('d_bad','t1','c1','sim-bank-beta','FD',500000,'INR',725,365,TRUE,'Penalty 1%','SIMULATED');"
+expect_fail "oversized webhook payload (>256 KiB)" \
+  "INSERT INTO webhook_gateway.webhook_deliveries (provider_id,event_id,resource_id,state_version,payload_bytes,disposition,event_timestamp_utc) VALUES ('sim-upi-psp','w_bad','p1',1,300000,'ACCEPTED',NOW());"
 
 # Duplicate idempotency key test (transaction rolled back cleanly)
 docker exec -i finplatform-local-postgres-1 psql -v ON_ERROR_STOP=1 -U platform_local -d platform_dev >/dev/null <<'SQL'

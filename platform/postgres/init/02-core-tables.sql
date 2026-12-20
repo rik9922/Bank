@@ -235,3 +235,20 @@ CREATE TABLE IF NOT EXISTS deposits_savings.deposit_references (
     operating_mode              TEXT NOT NULL CHECK (operating_mode IN ('SIMULATED','SANDBOX','PARTNER_UAT','PRODUCTION')),
     source_timestamp_utc        TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
+
+-- P09 Webhook Gateway Deliveries (inbox dedup + size cap + disposition audit)
+CREATE TABLE IF NOT EXISTS webhook_gateway.webhook_deliveries (
+    provider_id         TEXT NOT NULL,
+    event_id            TEXT NOT NULL,
+    resource_id         TEXT NOT NULL,
+    state_version       INT NOT NULL CHECK (state_version >= 1),
+    payload_bytes       INT NOT NULL CHECK (payload_bytes > 0 AND payload_bytes <= 262144),
+    disposition         TEXT NOT NULL CHECK (disposition IN (
+        'ACCEPTED','DUPLICATE_IGNORED','OUT_OF_ORDER_IGNORED',
+        'REJECTED_SIZE','REJECTED_SIGNATURE','REJECTED_STALE',
+        'DLQ_ROUTED','REPLAYED'
+    )),
+    event_timestamp_utc TIMESTAMPTZ NOT NULL,
+    received_at_utc     TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    PRIMARY KEY (provider_id, event_id)
+);
