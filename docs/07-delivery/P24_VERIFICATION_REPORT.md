@@ -17,7 +17,7 @@
 | Governance / Docs | `./scripts/dev.sh validate` | **PASS** | `tokens.json OK`, `67` traceability rows (`15` cols, `0` malformed), `7/7` YAML OK, `0` broken relative markdown links |
 | Shell Syntax | `bash -n scripts/*.sh` | **PASS** | `dev.sh`, `verify-live-infra.sh`, `drill-backup-restore.sh`, `verify-all.sh` |
 | Secret Scan | Regex pattern scan (excl. build/agent caches) | **CLEAN** | Zero private keys, `ghp_`/`gho_`, `sk-`, or `AKIA` patterns |
-| Java 25 LTS (`11` modules) | Maven + JUnit `5.11.4` | **44/44 PASS** | `identity-access` (`8`), `payments` (`6`), `partner-catalogue` (`3`), `reconciliation` (`3`), `lending` (`3`), `risk-cards` (`2`), `deposits-savings` (`3`), `webhook-gateway` (`3`), `bills-recharge` (`3`), `accounts` (`3`), `platform-api` (`7`: `SliceSupport`, `JwtVerifier`, `JwksKeyLoader`) |
+| Java 25 LTS (`11` modules) | Maven + JUnit `5.11.4` | **47/47 PASS** | `identity-access` (`8`), `payments` (`6`), `partner-catalogue` (`3`), `reconciliation` (`3`), `lending` (`3`), `risk-cards` (`2`), `deposits-savings` (`3`), `webhook-gateway` (`3`), `bills-recharge` (`3`), `accounts` (`3`), `platform-api` (`10`: `SliceSupport`, `JwtVerifier`, `JwksKeyLoader`, `ApiAuthPolicy`) |
 | Python 3.12 (`document-ai`) | `unittest` | **3/3 PASS** | MIME/size validation, SHA-256 lineage, review flags, `FALLBACK_MANUAL_QUEUE` |
 | Python 3.12 (`local-simulators`) | HTTP integration `unittest` | **6/6 PASS** | All 7 providers, alpha/beta schemas, idempotency, `timeout_before_submit`, `timeout_after_submit` (`504 UNKNOWN`), `429`/`503`, dup/out-of-order callbacks, stale/price-diff catalogue, masked card `FREEZE_UNKNOWN`, KFS `409` gate |
 | Flutter Mobile | `flutter analyze` + `flutter test` | **4/4 PASS** | `No issues found!`, `package:material_ui/material_ui.dart`, Territory B tokens |
@@ -29,7 +29,7 @@
 | Live Vertical Slice | [verify-vertical-slice.sh](../../scripts/verify-vertical-slice.sh) | **7/7 PASS** | `HTTP→PG:5433→RMQ4.2→Simulators`, `202 UNKNOWN`, HMAC `401`/dedup, `2` committed outbox rows, CORS `204` |
 | Keycloak OIDC Realm | [verify-oidc-realm.sh](../../scripts/verify-oidc-realm.sh) | **PASS** | `2` human roles, PKCE `S256`, ROPC disabled, refresh rotation on, live `RS256` JWKS |
 
-**Total automated tests passing:** **57/57** (`44` Java 25 + `3` Python `document-ai` + `6` Python simulators + `4` Flutter) + **14/14** negative SQL checks + **1** live DR restore drill + **7/7** live vertical slice checks + **OIDC/JWKS** verification.
+**Total automated tests passing:** **60/60** (`47` Java 25 + `3` Python `document-ai` + `6` Python simulators + `4` Flutter) + **14/14** negative SQL checks + **1** live DR restore drill + **7/7** live vertical slice checks + **OIDC/JWKS** verification.
 
 ---
 

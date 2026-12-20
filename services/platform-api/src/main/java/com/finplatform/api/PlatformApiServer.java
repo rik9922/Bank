@@ -200,7 +200,7 @@ public final class PlatformApiServer {
         }
 
         byte[] bodyBytes = ex.getRequestBody().readNBytes(65_537);
-        if (bodyBytes.length == 0 || bodyBytes.length > 65_536) {
+        if (!ApiAuthPolicy.isPayloadSizeAllowed(bodyBytes.length, 65_536)) {
             sendJson(ex, 413, "{\"error\":\"payload_too_large\"}");
             return;
         }
@@ -213,12 +213,9 @@ public final class PlatformApiServer {
             sendJson(ex, 400, "{\"error\":\"invalid_payment_request\"}");
             return;
         }
-        if (claims != null && !claims.tenantId().equals(tenantId)) {
-            sendJson(ex, 403, "{\"error\":\"tenant_mismatch\"}");
-            return;
-        }
-        if (claims != null && "CUSTOMER".equals(claims.role()) && !claims.subject().equals(customerId)) {
-            sendJson(ex, 403, "{\"error\":\"customer_mismatch\"}");
+        String authErr = ApiAuthPolicy.checkPaymentAccess(claims, tenantId, customerId);
+        if (authErr != null) {
+            sendJson(ex, 403, "{\"error\":\"" + authErr + "\"}");
             return;
         }
 
@@ -351,12 +348,9 @@ public final class PlatformApiServer {
                 }
                 String rowTenant = rs.getString("tenant_id");
                 String rowCustomer = rs.getString("customer_id");
-                if (claims != null && !claims.tenantId().equals(rowTenant)) {
-                    sendJson(ex, 403, "{\"error\":\"tenant_mismatch\"}");
-                    return;
-                }
-                if (claims != null && "CUSTOMER".equals(claims.role()) && !claims.subject().equals(rowCustomer)) {
-                    sendJson(ex, 403, "{\"error\":\"customer_mismatch\"}");
+                String authErr = ApiAuthPolicy.checkPaymentAccess(claims, rowTenant, rowCustomer);
+                if (authErr != null) {
+                    sendJson(ex, 403, "{\"error\":\"" + authErr + "\"}");
                     return;
                 }
                 String utr = rs.getString("utr_ref");
@@ -419,8 +413,9 @@ public final class PlatformApiServer {
         if (handlePreflight(ex)) return;
         JwtVerifier.JwtClaims claims = strictJwt ? enforceAuthIfStrict(ex) : null;
         if (strictJwt && claims == null) return;
-        if (claims != null && !"SUPER_ADMIN".equals(claims.role())) {
-            sendJson(ex, 403, "{\"error\":\"forbidden_role\",\"required\":\"SUPER_ADMIN\"}");
+        String whErr = ApiAuthPolicy.checkWebhookListAccess(claims);
+        if (whErr != null) {
+            sendJson(ex, 403, "{\"error\":\"" + whErr + "\",\"required\":\"SUPER_ADMIN\"}");
             return;
         }
         StringBuilder sb = new StringBuilder("{\"mode\":\"SIMULATED\",\"deliveries\":[");
@@ -456,7 +451,7 @@ public final class PlatformApiServer {
             return;
         }
         byte[] raw = ex.getRequestBody().readNBytes(262_145);
-        if (raw.length == 0 || raw.length > 262_144) {
+        if (!ApiAuthPolicy.isPayloadSizeAllowed(raw.length, 262_144)) {
             sendJson(ex, 413, "{\"disposition\":\"REJECTED_SIZE\"}");
             return;
         }
