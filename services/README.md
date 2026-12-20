@@ -15,7 +15,7 @@ Core backend stack: **Java 25 LTS** (`PDR-023`) + Spring Boot 4.2.x (compatibili
 | `webhook-gateway` | `webhook_gateway` | **`P09` Java 25 HMAC-SHA256, replay-window, inbox dedup, OOO guard & audited DLQ replay tested (`3/3`)** |
 | `product-catalogue` | `product_catalogue` | **`P10` 3-tier LKG sync in `services/partner-catalogue/` (`Java 25`, tested)** |
 | `onboarding-kyc` | `onboarding_kyc` | `P11`, `P18` |
-| `accounts` / `beneficiaries` | `accounts`, `beneficiaries` | `P12` |
+| `accounts` / `beneficiaries` | `accounts`, `beneficiaries` | **`P12` Java 25 CBS-sourced snapshots, owner/tenant scope, step-up closure & beneficiary cooling tested (`3/3`)** |
 | `payments` (orchestration + rail adapters) | `payments` | **`P13` Java 25 state machine/idempotency/`UNKNOWN`/refund core (`6/6` pass); HTTP/DB/rail adapters pending** |
 | `bills-recharge` | `bills_recharge` | **`P14` Java 25 schema-driven billers, LKG price guard, ACK≠SUCCESS & masked refs tested (`3/3`)** |
 | `cards` | `cards` | **`P15` masked/tokenised issuer refs + `FREEZE_UNKNOWN` in `services/risk-cards/` (`Java 25`, tested)** |

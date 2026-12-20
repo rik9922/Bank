@@ -48,6 +48,10 @@ expect_fail "oversized webhook payload (>256 KiB)" \
   "INSERT INTO webhook_gateway.webhook_deliveries (provider_id,event_id,resource_id,state_version,payload_bytes,disposition,event_timestamp_utc) VALUES ('sim-upi-psp','w_bad','p1',1,300000,'ACCEPTED',NOW());"
 expect_fail "unmasked consumer ref in bills_recharge.bill_payments" \
   "INSERT INTO bills_recharge.bill_payments (order_id,tenant_id,customer_id,idempotency_key,kind,provider_id,biller_or_plan_ref,consumer_ref_masked,amount_minor,currency,raw_provider_status,status,catalogue_version) VALUES ('b_bad','t1','c1','idem_bad','RECHARGE','sim-telecom','SIM_PRE_299','9876543210',29900,'INR','ACK_200','PENDING','sim-v2');"
+expect_fail "platform_authoritative_balance=TRUE in accounts.account_snapshots" \
+  "INSERT INTO accounts.account_snapshots (account_ref,tenant_id,owner_id,provider_id,masked_number,available_balance_minor,currency,status,platform_authoritative_balance,source_timestamp_utc) VALUES ('a_bad','t1','u1','sim-bank-alpha','XXXX 4821',500000,'INR','ACTIVE',TRUE,NOW());"
+expect_fail "DELETED beneficiary without deleted_at_utc" \
+  "INSERT INTO beneficiaries.beneficiaries (beneficiary_id,tenant_id,owner_id,display_name,masked_account_ref,ifsc_or_vpa,status,cooling_ends_at_utc,deleted_at_utc) VALUES ('ben_bad','t1','u1','Bad','XXXX 1111','SIMB0000001','DELETED',NOW(),NULL);"
 
 # Duplicate idempotency key test (transaction rolled back cleanly)
 docker exec -i finplatform-local-postgres-1 psql -v ON_ERROR_STOP=1 -U platform_local -d platform_dev >/dev/null <<'SQL'

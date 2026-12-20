@@ -272,3 +272,31 @@ CREATE TABLE IF NOT EXISTS bills_recharge.bill_payments (
     recorded_at_utc      TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     UNIQUE (tenant_id, customer_id, idempotency_key)
 );
+
+-- P12 Accounts & Beneficiaries (masked refs, non-platform CBS authority, cooling history)
+CREATE TABLE IF NOT EXISTS accounts.account_snapshots (
+    account_ref                    TEXT PRIMARY KEY,
+    tenant_id                      TEXT NOT NULL,
+    owner_id                       TEXT NOT NULL,
+    provider_id                    TEXT NOT NULL,
+    masked_number                  TEXT NOT NULL CHECK (masked_number LIKE 'XXXX %'),
+    available_balance_minor        BIGINT NOT NULL,
+    currency                       TEXT NOT NULL CHECK (currency = 'INR'),
+    status                         TEXT NOT NULL CHECK (status IN ('ACTIVE','FROZEN','CLOSURE_REQUESTED','CLOSED')),
+    platform_authoritative_balance BOOLEAN NOT NULL CHECK (platform_authoritative_balance = FALSE),
+    source_timestamp_utc           TIMESTAMPTZ NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS beneficiaries.beneficiaries (
+    beneficiary_id      TEXT PRIMARY KEY,
+    tenant_id           TEXT NOT NULL,
+    owner_id            TEXT NOT NULL,
+    display_name        TEXT NOT NULL,
+    masked_account_ref  TEXT NOT NULL CHECK (masked_account_ref LIKE 'XXXX %'),
+    ifsc_or_vpa         TEXT NOT NULL,
+    status              TEXT NOT NULL CHECK (status IN ('COOLING','ACTIVE','DELETED')),
+    created_at_utc      TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    cooling_ends_at_utc TIMESTAMPTZ NOT NULL,
+    deleted_at_utc      TIMESTAMPTZ,
+    CHECK (status <> 'DELETED' OR deleted_at_utc IS NOT NULL)
+);

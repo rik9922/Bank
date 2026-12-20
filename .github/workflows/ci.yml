@@ -196,6 +196,20 @@ jobs:
       - name: Test schema-driven billers & recharge orchestration core
         run: mvn -B -f services/bills-recharge/pom.xml test
 
+  java-accounts:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Java 25 LTS
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "25"
+          cache: maven
+      - name: Test accounts & beneficiaries core
+        run: mvn -B -f services/accounts/pom.xml test
+
   python-document-ai:
     runs-on: ubuntu-latest
     steps:
