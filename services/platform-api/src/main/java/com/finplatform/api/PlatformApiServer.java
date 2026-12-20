@@ -1,0 +1,368 @@
+package com.finplatform.api;
+
+import com.sun.net.httpserver.HttpExchange;
+import com.sun.net.httpserver.HttpServer;
+
+import java.io.IOException;
+import java.net.InetSocketAddress;
+import java.net.URI;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
+import java.nio.charset.StandardCharsets;
+import java.sql.Connection;
+import java.sql.DriverManager;
+import java.sql.PreparedStatement;
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.sql.Timestamp;
+import java.time.Duration;
+import java.time.Instant;
+import java.util.Base64;
+import java.util.UUID;
+import java.util.concurrent.Executors;
+
+/**
+ * Runnable Java 25 LTS vertical slice connecting:
+ *   HTTP API (:8088) -> PostgreSQL (platform_dev) -> RabbitMQ 4.2 HTTP API -> Local Simulators (:8099)
+ *
+ * Strictly SIMULATED mode; zero real PII, funds, or production credentials.
+ */
+public final class PlatformApiServer {
+
+    private final String dbUrl;
+    private final String dbUser;
+    private final String dbPass;
+    private final String simBaseUrl;
+    private final String rmqMgmtUrl;
+    private final String rmqAuthHeader;
+    private final String webhookSecret;
+    private final HttpClient httpClient;
+
+    public PlatformApiServer() {
+        this.dbUrl = env("DB_URL", "jdbc:postgresql://127.0.0.1:5433/platform_dev");
+        this.dbUser = env("DB_USER", "platform_local");
+        this.dbPass = env("DB_PASS", "change_me_local_only_pg");
+        this.simBaseUrl = env("SIM_BASE_URL", "http://127.0.0.1:8099");
+        this.rmqMgmtUrl = env("RMQ_MGMT_URL", "http://127.0.0.1:15672");
+        String rmqUser = env("RABBITMQ_DEFAULT_USER", "platform_local");
+        String rmqPass = env("RABBITMQ_DEFAULT_PASS", "change_me_local_only_rmq");
+        this.rmqAuthHeader = "Basic " + Base64.getEncoder()
+                .encodeToString((rmqUser + ":" + rmqPass).getBytes(StandardCharsets.UTF_8));
+        this.webhookSecret = env("SIM_WEBHOOK_SECRET", "sim_only_hmac_secret_v1");
+        this.httpClient = HttpClient.newBuilder()
+                .version(HttpClient.Version.HTTP_1_1)
+                .connectTimeout(Duration.ofSeconds(3))
+                .build();
+    }
+
+    private static String env(String key, String fallback) {
+        String v = System.getenv(key);
+        return (v == null || v.isBlank()) ? fallback : v;
+    }
+
+    private Connection openDb() throws SQLException {
+        return DriverManager.getConnection(dbUrl, dbUser, dbPass);
+    }
+
+    private void sendJson(HttpExchange ex, int status, String json) throws IOException {
+        byte[] out = (json + "\n").getBytes(StandardCharsets.UTF_8);
+        ex.getResponseHeaders().set("Content-Type", "application/json; charset=utf-8");
+        ex.getResponseHeaders().set("X-Platform-Mode", "SIMULATED");
+        ex.sendResponseHeaders(status, out.length);
+        try (var os = ex.getResponseBody()) {
+            os.write(out);
+        }
+    }
+
+    private void handleHealth(HttpExchange ex) throws IOException {
+        try (Connection c = openDb();
+             PreparedStatement ps = c.prepareStatement(
+                     "SELECT count(*) FROM information_schema.tables WHERE table_schema NOT IN ('pg_catalog','information_schema','public')"
+             );
+             ResultSet rs = ps.executeQuery()) {
+            rs.next();
+            int tables = rs.getInt(1);
+            sendJson(ex, 200, "{\"status\":\"ok\",\"mode\":\"SIMULATED\",\"db_tables\":" + tables + "}");
+        } catch (SQLException e) {
+            sendJson(ex, 503, "{\"status\":\"degraded\",\"mode\":\"SIMULATED\",\"error\":\"" + SliceSupport.escapeJson(e.getMessage()) + "\"}");
+        }
+    }
+
+    private void handleSimAccounts(HttpExchange ex) throws IOException {
+        try {
+            var alphaReq = HttpRequest.newBuilder(URI.create(simBaseUrl + "/providers/sim-bank-alpha/accounts"))
+                    .timeout(Duration.ofSeconds(3)).GET().build();
+            var betaReq = HttpRequest.newBuilder(URI.create(simBaseUrl + "/providers/sim-bank-beta/accounts"))
+                    .timeout(Duration.ofSeconds(3)).GET().build();
+            var alphaResp = httpClient.send(alphaReq, HttpResponse.BodyHandlers.ofString());
+            var betaResp = httpClient.send(betaReq, HttpResponse.BodyHandlers.ofString());
+            if (alphaResp.statusCode() != 200 || betaResp.statusCode() != 200) {
+                sendJson(ex, 502, "{\"error\":\"simulator_upstream_error\",\"mode\":\"SIMULATED\"}");
+                return;
+            }
+            String aCanon = SliceSupport.canonicalizeAlphaAccount(alphaResp.body());
+            String bCanon = SliceSupport.canonicalizeBetaAccount(betaResp.body());
+            sendJson(ex, 200, "{\"mode\":\"SIMULATED\",\"accounts\":[" + aCanon + "," + bCanon + "]}");
+        } catch (InterruptedException ie) {
+            Thread.currentThread().interrupt();
+            sendJson(ex, 504, "{\"error\":\"interrupted\",\"mode\":\"SIMULATED\"}");
+        }
+    }
+
+    private void handlePayments(HttpExchange ex) throws IOException {
+        String method = ex.getRequestMethod();
+        String path = ex.getRequestURI().getPath();
+        if ("GET".equals(method) && path.startsWith("/api/v1/payments/")) {
+            String paymentId = path.substring("/api/v1/payments/".length());
+            handleGetPayment(ex, paymentId);
+            return;
+        }
+        if (!"POST".equals(method)) {
+            sendJson(ex, 405, "{\"error\":\"method_not_allowed\"}");
+            return;
+        }
+
+        String body = new String(ex.getRequestBody().readAllBytes(), StandardCharsets.UTF_8);
+        String tenantId = SliceSupport.extractJsonString(body, "tenant_id");
+        String customerId = SliceSupport.extractJsonString(body, "customer_id");
+        String idemKey = SliceSupport.extractJsonString(body, "idempotency_key");
+        Long amountMinor = SliceSupport.extractJsonLong(body, "amount_minor");
+        if (tenantId == null || customerId == null || idemKey == null || amountMinor == null || amountMinor <= 0) {
+            sendJson(ex, 400, "{\"error\":\"invalid_payment_request\"}");
+            return;
+        }
+
+        try (Connection conn = openDb()) {
+            conn.setAutoCommit(false);
+            try (PreparedStatement find = conn.prepareStatement(
+                    "SELECT payment_id, status, amount_minor, utr_ref FROM payments.payment_intents WHERE tenant_id=? AND customer_id=? AND idempotency_key=?"
+            )) {
+                find.setString(1, tenantId);
+                find.setString(2, customerId);
+                find.setString(3, idemKey);
+                try (ResultSet rs = find.executeQuery()) {
+                    if (rs.next()) {
+                        conn.commit();
+                        String utr = rs.getString("utr_ref");
+                        sendJson(ex, 200, String.format(
+                                "{\"payment_id\":\"%s\",\"status\":\"%s\",\"amount_minor\":%d,\"utr_ref\":%s,\"idempotent_replay\":true,\"mode\":\"SIMULATED\"}",
+                                SliceSupport.escapeJson(rs.getString("payment_id")),
+                                SliceSupport.escapeJson(rs.getString("status")),
+                                rs.getLong("amount_minor"),
+                                utr == null ? "null" : "\"" + SliceSupport.escapeJson(utr) + "\""
+                        ));
+                        return;
+                    }
+                }
+            }
+
+            // Call live sim-upi-psp simulator (never fake SUCCESS on 504 timeout_after_submit!)
+            String simPayload = String.format(
+                    "{\"idempotency_key\":\"%s\",\"amount_minor\":%d,\"currency\":\"INR\"}",
+                    SliceSupport.escapeJson(idemKey), amountMinor
+            );
+            String finalStatus;
+            String rawStatus;
+            String utrRef = null;
+            int httpOut;
+            try {
+                var req = HttpRequest.newBuilder(URI.create(simBaseUrl + "/providers/sim-upi-psp/payments"))
+                        .header("Content-Type", "application/json")
+                        .timeout(Duration.ofSeconds(3))
+                        .POST(HttpRequest.BodyPublishers.ofString(simPayload))
+                        .build();
+                var resp = httpClient.send(req, HttpResponse.BodyHandlers.ofString());
+                if (resp.statusCode() == 201 || resp.statusCode() == 200) {
+                    finalStatus = "SUCCESS";
+                    rawStatus = "SUCCESS";
+                    utrRef = SliceSupport.extractJsonString(resp.body(), "utr_ref");
+                    httpOut = 201;
+                } else if (resp.statusCode() == 504) {
+                    finalStatus = "UNKNOWN";
+                    rawStatus = "TIMEOUT_AFTER_SUBMIT";
+                    httpOut = 202;
+                } else {
+                    finalStatus = "FAILED";
+                    rawStatus = "HTTP_" + resp.statusCode();
+                    httpOut = 502;
+                }
+            } catch (Exception netErr) {
+                finalStatus = "UNKNOWN";
+                rawStatus = "NETWORK_TIMEOUT";
+                httpOut = 202;
+            }
+
+            String paymentId = "pay_" + UUID.randomUUID().toString().substring(0, 10);
+            String eventId = "evt_" + UUID.randomUUID().toString().substring(0, 10);
+            try (PreparedStatement ins = conn.prepareStatement(
+                    "INSERT INTO payments.payment_intents (payment_id,tenant_id,customer_id,idempotency_key,provider_id,amount_minor,currency,status,raw_provider_status,mapping_version,state_version,utr_ref) " +
+                    "VALUES (?,?,?,?,?,?,'INR',?,?,'upi-sim-v1',1,?)"
+            )) {
+                ins.setString(1, paymentId);
+                ins.setString(2, tenantId);
+                ins.setString(3, customerId);
+                ins.setString(4, idemKey);
+                ins.setString(5, "sim-upi-psp");
+                ins.setLong(6, amountMinor);
+                ins.setString(7, finalStatus);
+                ins.setString(8, rawStatus);
+                ins.setString(9, utrRef);
+                ins.executeUpdate();
+            }
+
+            String eventPayload = String.format(
+                    "{\"eventId\":\"%s\",\"paymentId\":\"%s\",\"tenantId\":\"%s\",\"status\":\"%s\",\"mode\":\"SIMULATED\"}",
+                    eventId, paymentId, SliceSupport.escapeJson(tenantId), finalStatus
+            );
+            try (PreparedStatement outbox = conn.prepareStatement(
+                    "INSERT INTO payments.outbox_events (event_id,tenant_id,event_type,payload) VALUES (?,?,?,?::jsonb)"
+            )) {
+                outbox.setString(1, eventId);
+                outbox.setString(2, tenantId);
+                outbox.setString(3, "payment.state.changed.v1");
+                outbox.setString(4, eventPayload);
+                outbox.executeUpdate();
+            }
+            conn.commit();
+
+            // Best-effort outbox relay to RabbitMQ 4.2 (row remains in outbox_events if RMQ unavailable)
+            boolean published = tryPublishToRabbitMq("payment.state.changed.v1", eventPayload);
+            if (published) {
+                try (PreparedStatement mark = conn.prepareStatement(
+                        "UPDATE payments.outbox_events SET published_at_utc = NOW() WHERE event_id = ?"
+                )) {
+                    mark.setString(1, eventId);
+                    mark.executeUpdate();
+                    conn.commit();
+                }
+            }
+
+            sendJson(ex, httpOut, String.format(
+                    "{\"payment_id\":\"%s\",\"status\":\"%s\",\"amount_minor\":%d,\"utr_ref\":%s,\"outbox_event_id\":\"%s\",\"rmq_published\":%s,\"idempotent_replay\":false,\"mode\":\"SIMULATED\"}",
+                    paymentId, finalStatus, amountMinor,
+                    utrRef == null ? "null" : "\"" + SliceSupport.escapeJson(utrRef) + "\"",
+                    eventId, published
+            ));
+        } catch (SQLException e) {
+            sendJson(ex, 500, "{\"error\":\"db_error\",\"detail\":\"" + SliceSupport.escapeJson(e.getMessage()) + "\"}");
+        }
+    }
+
+    private void handleGetPayment(HttpExchange ex, String paymentId) throws IOException {
+        try (Connection conn = openDb();
+             PreparedStatement ps = conn.prepareStatement(
+                     "SELECT payment_id, tenant_id, status, raw_provider_status, amount_minor, utr_ref FROM payments.payment_intents WHERE payment_id = ?"
+             )) {
+            ps.setString(1, paymentId);
+            try (ResultSet rs = ps.executeQuery()) {
+                if (!rs.next()) {
+                    sendJson(ex, 404, "{\"error\":\"not_found\"}");
+                    return;
+                }
+                String utr = rs.getString("utr_ref");
+                sendJson(ex, 200, String.format(
+                        "{\"payment_id\":\"%s\",\"tenant_id\":\"%s\",\"status\":\"%s\",\"raw_provider_status\":\"%s\",\"amount_minor\":%d,\"utr_ref\":%s,\"mode\":\"SIMULATED\"}",
+                        SliceSupport.escapeJson(rs.getString("payment_id")),
+                        SliceSupport.escapeJson(rs.getString("tenant_id")),
+                        SliceSupport.escapeJson(rs.getString("status")),
+                        SliceSupport.escapeJson(rs.getString("raw_provider_status")),
+                        rs.getLong("amount_minor"),
+                        utr == null ? "null" : "\"" + SliceSupport.escapeJson(utr) + "\""
+                ));
+            }
+        } catch (SQLException e) {
+            sendJson(ex, 500, "{\"error\":\"db_error\"}");
+        }
+    }
+
+    private void handleWebhook(HttpExchange ex) throws IOException {
+        if (!"POST".equals(ex.getRequestMethod())) {
+            sendJson(ex, 405, "{\"error\":\"method_not_allowed\"}");
+            return;
+        }
+        byte[] raw = ex.getRequestBody().readAllBytes();
+        if (raw.length == 0 || raw.length > 262_144) {
+            sendJson(ex, 413, "{\"disposition\":\"REJECTED_SIZE\"}");
+            return;
+        }
+        String tsHdr = ex.getRequestHeaders().getFirst("X-Event-Timestamp");
+        String sigHdr = ex.getRequestHeaders().getFirst("X-Signature-256");
+        if (tsHdr == null || sigHdr == null) {
+            sendJson(ex, 401, "{\"disposition\":\"REJECTED_SIGNATURE\"}");
+            return;
+        }
+        Instant ts;
+        try {
+            ts = Instant.parse(tsHdr);
+        } catch (Exception e) {
+            sendJson(ex, 400, "{\"disposition\":\"REJECTED_STALE\"}");
+            return;
+        }
+        if (!SliceSupport.verifyHmacConstantTime(webhookSecret, ts, raw, sigHdr)) {
+            sendJson(ex, 401, "{\"disposition\":\"REJECTED_SIGNATURE\"}");
+            return;
+        }
+        if (Duration.between(ts, Instant.now()).abs().compareTo(Duration.ofMinutes(5)) > 0) {
+            sendJson(ex, 400, "{\"disposition\":\"REJECTED_STALE\"}");
+            return;
+        }
+
+        String json = new String(raw, StandardCharsets.UTF_8);
+        String eventId = SliceSupport.extractJsonString(json, "event_id");
+        String resourceId = SliceSupport.extractJsonString(json, "resource_id");
+        Long stateVersion = SliceSupport.extractJsonLong(json, "state_version");
+        if (eventId == null || resourceId == null || stateVersion == null || stateVersion < 1) {
+            sendJson(ex, 400, "{\"error\":\"invalid_webhook_payload\"}");
+            return;
+        }
+
+        try (Connection conn = openDb();
+             PreparedStatement ins = conn.prepareStatement(
+                     "INSERT INTO webhook_gateway.webhook_deliveries (provider_id,event_id,resource_id,state_version,payload_bytes,disposition,event_timestamp_utc) " +
+                     "VALUES ('sim-upi-psp',?,?,?,?,'ACCEPTED',?) ON CONFLICT (provider_id,event_id) DO NOTHING"
+             )) {
+            ins.setString(1, eventId);
+            ins.setString(2, resourceId);
+            ins.setInt(3, stateVersion.intValue());
+            ins.setInt(4, raw.length);
+            ins.setTimestamp(5, Timestamp.from(ts));
+            int updated = ins.executeUpdate();
+            String disp = updated == 1 ? "ACCEPTED" : "DUPLICATE_IGNORED";
+            sendJson(ex, 200, "{\"disposition\":\"" + disp + "\",\"mode\":\"SIMULATED\"}");
+        } catch (SQLException e) {
+            sendJson(ex, 500, "{\"error\":\"db_error\",\"detail\":\"" + SliceSupport.escapeJson(e.getMessage()) + "\"}");
+        }
+    }
+
+    private boolean tryPublishToRabbitMq(String routingKey, String payloadJson) {
+        try {
+            String rmqBody = "{\"properties\":{},\"routing_key\":\"" + SliceSupport.escapeJson(routingKey)
+                    + "\",\"payload\":\"" + SliceSupport.escapeJson(payloadJson)
+                    + "\",\"payload_encoding\":\"string\"}";
+            var req = HttpRequest.newBuilder(URI.create(rmqMgmtUrl + "/api/exchanges/%2f/finplatform.events/publish"))
+                    .header("Authorization", rmqAuthHeader)
+                    .header("Content-Type", "application/json")
+                    .timeout(Duration.ofSeconds(2))
+                    .POST(HttpRequest.BodyPublishers.ofString(rmqBody))
+                    .build();
+            var resp = httpClient.send(req, HttpResponse.BodyHandlers.ofString());
+            return resp.statusCode() == 200 && resp.body().contains("\"routed\":true");
+        } catch (Exception ignored) {
+            return false;
+        }
+    }
+
+    public static void main(String[] args) throws IOException {
+        int port = Integer.parseInt(env("PORT", "8088"));
+        PlatformApiServer app = new PlatformApiServer();
+        HttpServer server = HttpServer.create(new InetSocketAddress("127.0.0.1", port), 0);
+        server.setExecutor(Executors.newVirtualThreadPerTaskExecutor());
+        server.createContext("/api/v1/health", app::handleHealth);
+        server.createContext("/api/v1/sim/accounts", app::handleSimAccounts);
+        server.createContext("/api/v1/payments", app::handlePayments);
+        server.createContext("/api/v1/webhooks/sim-upi-psp", app::handleWebhook);
+        server.start();
+        System.out.println("PlatformApiServer (SIMULATED) listening on http://127.0.0.1:" + port);
+    }
+}

@@ -52,7 +52,7 @@ jobs:
           print(f"OK: {len(rows)} traceability rows + tokens.json + relative links clean")
           PY
           python3 -m py_compile platform/local-simulators/seed.py
-          bash -n scripts/dev.sh scripts/verify-live-infra.sh scripts/drill-backup-restore.sh scripts/verify-all.sh
+          bash -n scripts/dev.sh scripts/verify-live-infra.sh scripts/drill-backup-restore.sh scripts/verify-all.sh scripts/verify-vertical-slice.sh
 
       - name: Check deterministic synthetic seed output
         run: |
@@ -209,6 +209,20 @@ jobs:
           cache: maven
       - name: Test accounts & beneficiaries core
         run: mvn -B -f services/accounts/pom.xml test
+
+  java-platform-api:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Java 25 LTS
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "25"
+          cache: maven
+      - name: Test live vertical slice support helpers
+        run: mvn -B -f services/platform-api/pom.xml test
 
   python-document-ai:
     runs-on: ubuntu-latest

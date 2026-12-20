@@ -2,7 +2,7 @@
 
 A **multi-institution financial-services technology platform** (India-first starting point) built around domain-driven microservices, a bidirectional partner/API integration platform, event-driven processing, and independent service data ownership.
 
-> **Current Phase:** **`P00`–`P24` local `SIMULATED` baseline verified** — **`54/54` §41 docs** (`62` total incl. [P24_VERIFICATION_REPORT.md](docs/07-delivery/P24_VERIFICATION_REPORT.md)) + **10 Java 25 cores (`37/37`)** + **`document-ai` (`3/3`)** + **7 fault-injecting HTTP simulators (`6/6`)** + **ALL 4 client apps (`0` vulns, Flutter `4/4`)** + **ALL 11 Docker services live** + **22 DB-invariant tables (`14/14` negative SQL checks)** + **`RB-006` DR restore drill (`572ms`)** + **`17` CI jobs**.  
+> **Current Phase:** **`P00`–`P24` local `SIMULATED` baseline + live vertical slice verified** — **`54/54` §41 docs** (`62` total incl. [P24_VERIFICATION_REPORT.md](docs/07-delivery/P24_VERIFICATION_REPORT.md)) + **11 Java 25 modules (`39/39`)** + **`document-ai` (`3/3`)** + **7 fault-injecting HTTP simulators (`6/6`)** + **ALL 4 client apps (`0` vulns, Flutter `4/4`)** + **ALL 11 Docker services live** + **22 DB-invariant tables (`14/14` negative SQL checks)** + **live HTTP→Postgres(`:5433`)→RabbitMQ `4.2`→Simulators vertical slice** + **`RB-006` DR drill (`572ms`)** + **`18` CI jobs**.  
 > **Operating Mode Baseline:** `SIMULATED` (zero-cash local development using synthetic data only — **no real PII, live funds, or production partner credentials**)  
 > **Human Application Roles:** `CUSTOMER` and `SUPER_ADMIN` only (`PDR-004`). Partner/institutional API consumers use scoped machine identities.
 
