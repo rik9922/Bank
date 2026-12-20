@@ -397,7 +397,12 @@ public final class PlatformApiServer {
 
     private void handleWebhookDeliveries(HttpExchange ex) throws IOException {
         if (handlePreflight(ex)) return;
-        if (strictJwt && enforceAuthIfStrict(ex) == null) return;
+        JwtVerifier.JwtClaims claims = strictJwt ? enforceAuthIfStrict(ex) : null;
+        if (strictJwt && claims == null) return;
+        if (claims != null && !"SUPER_ADMIN".equals(claims.role())) {
+            sendJson(ex, 403, "{\"error\":\"forbidden_role\",\"required\":\"SUPER_ADMIN\"}");
+            return;
+        }
         StringBuilder sb = new StringBuilder("{\"mode\":\"SIMULATED\",\"deliveries\":[");
         boolean first = true;
         try (Connection conn = openDb();
@@ -430,7 +435,7 @@ public final class PlatformApiServer {
             sendJson(ex, 405, "{\"error\":\"method_not_allowed\"}");
             return;
         }
-        byte[] raw = ex.getRequestBody().readAllBytes();
+        byte[] raw = ex.getRequestBody().readNBytes(262_145);
         if (raw.length == 0 || raw.length > 262_144) {
             sendJson(ex, 413, "{\"disposition\":\"REJECTED_SIZE\"}");
             return;
@@ -466,19 +471,47 @@ public final class PlatformApiServer {
             return;
         }
 
-        try (Connection conn = openDb();
-             PreparedStatement ins = conn.prepareStatement(
-                     "INSERT INTO webhook_gateway.webhook_deliveries (provider_id,event_id,resource_id,state_version,payload_bytes,disposition,event_timestamp_utc) " +
-                     "VALUES ('sim-upi-psp',?,?,?,?,'ACCEPTED',?) ON CONFLICT (provider_id,event_id) DO NOTHING"
-             )) {
-            ins.setString(1, eventId);
-            ins.setString(2, resourceId);
-            ins.setInt(3, stateVersion.intValue());
-            ins.setInt(4, raw.length);
-            ins.setTimestamp(5, Timestamp.from(ts));
-            int updated = ins.executeUpdate();
-            String disp = updated == 1 ? "ACCEPTED" : "DUPLICATE_IGNORED";
-            sendJson(ex, 200, "{\"disposition\":\"" + disp + "\",\"mode\":\"SIMULATED\"}");
+        try (Connection conn = openDb()) {
+            conn.setAutoCommit(false);
+            // Check duplicate first
+            try (PreparedStatement dup = conn.prepareStatement(
+                    "SELECT 1 FROM webhook_gateway.webhook_deliveries WHERE provider_id='sim-upi-psp' AND event_id=?"
+            )) {
+                dup.setString(1, eventId);
+                try (ResultSet rs = dup.executeQuery()) {
+                    if (rs.next()) {
+                        conn.commit();
+                        sendJson(ex, 200, "{\"disposition\":\"DUPLICATE_IGNORED\",\"mode\":\"SIMULATED\"}");
+                        return;
+                    }
+                }
+            }
+            // Enforce monotonic state_version per (provider_id, resource_id) per INT-WHK-001
+            int maxVer = 0;
+            try (PreparedStatement maxQ = conn.prepareStatement(
+                    "SELECT COALESCE(MAX(state_version), 0) FROM webhook_gateway.webhook_deliveries WHERE provider_id='sim-upi-psp' AND resource_id=? AND disposition='ACCEPTED'"
+            )) {
+                maxQ.setString(1, resourceId);
+                try (ResultSet rs = maxQ.executeQuery()) {
+                    if (rs.next()) maxVer = rs.getInt(1);
+                }
+            }
+            String disp = stateVersion.intValue() <= maxVer ? "OUT_OF_ORDER_IGNORED" : "ACCEPTED";
+            try (PreparedStatement ins = conn.prepareStatement(
+                    "INSERT INTO webhook_gateway.webhook_deliveries (provider_id,event_id,resource_id,state_version,payload_bytes,disposition,event_timestamp_utc) " +
+                    "VALUES ('sim-upi-psp',?,?,?,?,?,?) ON CONFLICT (provider_id,event_id) DO NOTHING"
+            )) {
+                ins.setString(1, eventId);
+                ins.setString(2, resourceId);
+                ins.setInt(3, stateVersion.intValue());
+                ins.setInt(4, raw.length);
+                ins.setString(5, disp);
+                ins.setTimestamp(6, Timestamp.from(ts));
+                int updated = ins.executeUpdate();
+                conn.commit();
+                if (updated == 0) disp = "DUPLICATE_IGNORED";
+                sendJson(ex, 200, "{\"disposition\":\"" + disp + "\",\"mode\":\"SIMULATED\"}");
+            }
         } catch (SQLException e) {
             sendJson(ex, 500, "{\"error\":\"db_error\",\"detail\":\"" + SliceSupport.escapeJson(e.getMessage()) + "\"}");
         }

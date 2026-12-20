@@ -32,7 +32,7 @@ cleanup() {
   if [ -n "$API_PID" ]; then kill "$API_PID" 2>/dev/null || true; wait "$API_PID" 2>/dev/null || true; fi
   if [ -n "$SIM_PID" ]; then kill "$SIM_PID" 2>/dev/null || true; wait "$SIM_PID" 2>/dev/null || true; fi
   docker exec finplatform-local-postgres-1 psql -U platform_local -d platform_dev -v ON_ERROR_STOP=0 -c \
-    "DELETE FROM payments.outbox_events WHERE tenant_id='t_vslice'; DELETE FROM payments.payment_intents WHERE tenant_id='t_vslice'; DELETE FROM webhook_gateway.webhook_deliveries WHERE event_id='evt_vslice_1';" >/dev/null 2>&1 || true
+    "DELETE FROM payments.outbox_events WHERE tenant_id='t_vslice'; DELETE FROM payments.payment_intents WHERE tenant_id='t_vslice'; DELETE FROM webhook_gateway.webhook_deliveries WHERE event_id IN ('evt_vslice_1','evt_vslice_ooo');" >/dev/null 2>&1 || true
   curl -sf -u "${RABBITMQ_DEFAULT_USER:-platform_local}:${RABBITMQ_DEFAULT_PASS:-change_me_local_only_rmq}" \
     -X DELETE http://127.0.0.1:15672/api/queues/%2f/vslice.payment.events >/dev/null 2>&1 || true
 }
@@ -119,7 +119,15 @@ W1=$(curl -sf -X POST -H "X-Event-Timestamp: $TS_NOW" -H "X-Signature-256: $SIG"
 W2=$(curl -sf -X POST -H "X-Event-Timestamp: $TS_NOW" -H "X-Signature-256: $SIG" -d "$BODY" http://127.0.0.1:8088/api/v1/webhooks/sim-upi-psp)
 echo "$W1" | grep -q '"disposition":"ACCEPTED"'
 echo "$W2" | grep -q '"disposition":"DUPLICATE_IGNORED"'
-echo "Signed webhook ACCEPTED + duplicate DUPLICATE_IGNORED: PASS"
+BODY_OOO='{"event_id":"evt_vslice_ooo","resource_id":"pay_1","state_version":1}'
+SIG_OOO=$(TS_NOW="$TS_NOW" BODY="$BODY_OOO" "$PYTHON_BIN" -c '
+import hashlib, hmac, os
+msg = (os.environ["TS_NOW"] + "." + os.environ["BODY"]).encode()
+print(hmac.new(b"sim_only_hmac_secret_v1", msg, hashlib.sha256).hexdigest())
+')
+W3=$(curl -sf -X POST -H "X-Event-Timestamp: $TS_NOW" -H "X-Signature-256: $SIG_OOO" -d "$BODY_OOO" http://127.0.0.1:8088/api/v1/webhooks/sim-upi-psp)
+echo "$W3" | grep -q '"disposition":"OUT_OF_ORDER_IGNORED"'
+echo "Signed webhook ACCEPTED + duplicate DUPLICATE_IGNORED + stale version OUT_OF_ORDER_IGNORED: PASS"
 
 echo "=== 7. OPS LIST ENDPOINTS, OUTBOX COMMITTED & LOCALHOST CORS PREFLIGHT ==="
 curl -sf http://127.0.0.1:8088/api/v1/payments | grep -q '"status":"UNKNOWN"'
