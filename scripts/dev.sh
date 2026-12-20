@@ -49,6 +49,19 @@ print(f"tokens.json OK | traceability rows={len(rows)}")
 PY
     python3 -m py_compile "$ROOT_DIR/platform/local-simulators/seed.py"
     bash -n "$ROOT_DIR/scripts/dev.sh"
+    ruby -e '
+      require "yaml"
+      %w[
+        platform/docker-compose.yml
+        platform/gateway/apisix.yaml
+        platform/observability/otel-collector-config.yaml
+        platform/observability/prometheus.yml
+        .github/workflows/ci.yml
+        contracts/openapi/identity-access-v1.yaml
+        contracts/asyncapi/platform-events-v1.yaml
+      ].each { |f| YAML.safe_load(File.read(File.join(ARGV[0], f))) }
+      puts "YAML syntax OK (7/7)"
+    ' "$ROOT_DIR"
     echo "Validation PASS"
     ;;
   up)

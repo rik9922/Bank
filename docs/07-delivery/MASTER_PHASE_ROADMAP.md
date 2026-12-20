@@ -1,0 +1,24 @@
+# Master Phase Roadmap (`P00`–`P25`)
+
+**Document ID:** `DEL-MPR-001`  
+**Phase:** `P00`–`P25` (Living status index)  
+**Version:** `1.0.0`  
+**Status:** `APPROVED`  
+**Baseline / Last updated:** `2026-12-20`  
+**Owner:** Delivery Lead  
+**Related PDRs / Requirements:** [PHASE_DEPENDENCY_GRAPH.md](../00-governance/PHASE_DEPENDENCY_GRAPH.md)
+
+| Phase(s) | Blueprint Stage | Spec / Design Status | Runtime / Live Code Status | Key Blocker / Note |
+|---|---|---|---|---|
+| `P00` | A | `COMPLETE` | N/A | Verified & pushed |
+| `P01` | A | `COMPLETE` | N/A | Field interviews/legal review pending |
+| `P02` | A | `COMPLETE` (Territory B locked `PDR-028`) | N/A | Final name/trademark check (`OQ-001`) |
+| `P03` | A | `COMPLETE` (`tokens.json` + 17 WCAG AA checks) | Code tokens pending `P11`/`P21` | Live Figma files pending |
+| `P04` | A | `COMPLETE` (IA + 239 screens + states) | N/A | Clickable Figma & usability runs pending |
+| `P05` | A | `COMPLETE` (Compose/SQL/CI/seed/docs) | **Java 25.0.5.1 installed**; Docker Desktop pending | `brew reinstall --cask docker-desktop` |
+| `P06` | B | `COMPLETE` (security docs, OpenAPI, realm) | `PENDING` Docker repair | Starts right after Docker runs |
+| `P07`–`P10` | B | `COMPLETE` (standards, FSM, events, AsyncAPI) | `PENDING` `P06` runtime | Simulators & Java 25 services next |
+| `P11`–`P14` | C | Specs in `P01`/`P04`/`P08` | `PENDING` `P06`–`P10` | Customer app + transfers + recharge/bills |
+| `P15`–`P21` | D | Specs in `P01`/`P04` | `PENDING` `P12`–`P14` | Cards, lending, deposits, risk, recon, AI, Admin |
+| `P22`–`P24` | E | Web/portal IA complete | `PENDING` demo apps | Genuine screenshots, portal, full QA |
+| `P25` | F | Approval checklists ready | `PENDING` partner & `G7`/`G8` | Paid/sponsored POC & funded prod infra |

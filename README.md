@@ -2,7 +2,7 @@
 
 A **multi-institution financial-services technology platform** (India-first starting point) built around domain-driven microservices, a bidirectional partner/API integration platform, event-driven processing, and independent service data ownership.
 
-> **Current Phase:** `P00`–`P10` specification, design-token, IA, architecture, security, integration & contract baselines complete (**50 docs**, OpenAPI + AsyncAPI + Keycloak realm + 29 DB schemas + Compose profiles + CI). **Live runtime coding starts next** once host installs complete (`brew install openjdk@25` + `brew reinstall --cask docker-desktop`).  
+> **Current Phase:** **`54/54` Master Plan §41 documents complete** (`61` total files under `docs/`, OpenAPI `3.1.0`, AsyncAPI `3.0.0`, Keycloak realm, 29 DB schemas, Compose profiles, CI, synthetic seeders, `7/7` YAML validated). **Java `25.0.5.1` LTS is installed**; only **Docker Desktop repair** (`brew reinstall --cask docker-desktop`) remains before booting local containers and writing live `P06+` services!  
 > **Operating Mode Baseline:** `SIMULATED` (zero-cash local development using synthetic data only — **no real PII, live funds, or product application code exists yet**)  
 > **Human Application Roles:** `CUSTOMER` and `SUPER_ADMIN` only (`PDR-004`). Partner/institutional API consumers use scoped machine identities.
 
@@ -65,15 +65,21 @@ The `P00` governance baseline and `P01` discovery baseline are complete under `d
 ### Completed (`P05`–`P06` — Architecture, Security, Identity & Delivery Baseline)
 - [SYSTEM_CONTEXT.md](docs/03-architecture/SYSTEM_CONTEXT.md) — High-level Mermaid system context, 29-schema DB ownership, gateway/outbox/adapter/multi-tenancy principles
 - [DOMAIN_CONTEXT_MAP.md](docs/03-architecture/DOMAIN_CONTEXT_MAP.md) — DDD bounded-context relationships, ACL, published language, CQRS projections
+- [MICROSERVICE_CATALOGUE.md](docs/03-architecture/MICROSERVICE_CATALOGUE.md) — Complete logical service catalogue (§5.1–§5.4)
 - [DATA_OWNERSHIP_MATRIX.md](docs/03-architecture/DATA_OWNERSHIP_MATRIX.md) — Single-writer ownership table across all 29 PostgreSQL schemas vs. external institutional authorities
+- [API_CONTRACTS.md](docs/03-architecture/API_CONTRACTS.md) — API governance, headers, versioning, pagination, RFC 9457 error taxonomy
 - [MULTI_TENANCY_DESIGN.md](docs/03-architecture/MULTI_TENANCY_DESIGN.md) — 8-layer tenant isolation (edge, token, service/RLS, Valkey, RabbitMQ, object storage, secrets, enterprise deployment)
 - [SECURITY_BASELINE.md](docs/05-security/SECURITY_BASELINE.md) — OIDC+PKCE/FAPI 2.0, 2-role + machine-identity policy, step-up auth, T5 redaction, SSRF & webhook safety
 - [THREAT_MODEL.md](docs/05-security/THREAT_MODEL.md) — OWASP API Security Top 10 mapping + webhook/dual-control/PCI/PII threats
 - [SECRETS_AND_KEY_MANAGEMENT.md](docs/05-security/SECRETS_AND_KEY_MANAGEMENT.md) — Vault-ref metadata, env isolation, expiry alerts, dual-control rotation
 - [AUDIT_AND_DUAL_CONTROL.md](docs/05-security/AUDIT_AND_DUAL_CONTROL.md) — Immutable append-only audit schema & 7 dual-control actions (`approver_id != initiator_id`)
+- [MASTER_PHASE_ROADMAP.md](docs/07-delivery/MASTER_PHASE_ROADMAP.md) — Live spec vs. runtime status across `P00`–`P25`
+- [PHASE_ACCEPTANCE_CRITERIA.md](docs/07-delivery/PHASE_ACCEPTANCE_CRITERIA.md) — Phase exit verification rules (linked to `PHASE_DEPENDENCY_GRAPH.md` §3)
 - [LOCAL_DEVELOPMENT_GUIDE.md](docs/07-delivery/LOCAL_DEVELOPMENT_GUIDE.md) — Host repair commands (`openjdk@25`, `docker-desktop`, `node@24`), 16 GiB RAM Compose profiles, quickstart
 - [DEFINITION_OF_DONE.md](docs/07-delivery/DEFINITION_OF_DONE.md) — Service activation checklist linking `G1`–`G8` and 20-point DoD
 - [SERVICE_READINESS_CHECKLIST.md](docs/07-delivery/SERVICE_READINESS_CHECKLIST.md) — Pre-`P24`/`P25` readiness matrix across contract, security, finance, resilience, observability, ops, compliance
+- [TEST_STRATEGY.md](docs/07-delivery/TEST_STRATEGY.md) — 13 test layers & tooling baseline (Blueprint §13.1)
+- [RUNBOOKS.md](docs/07-delivery/RUNBOOKS.md) — 7 operational runbooks (`RB-001`–`007`: `UNKNOWN` payments, DLQ, stale catalogue, cert leak, CERT-In, DR, rollback)
 - Repository scaffold & `P06` artefacts: [apps/](apps/README.md), [services/](services/README.md), [contracts/](contracts/README.md), `contracts/openapi/identity-access-v1.yaml`, `platform/keycloak/realm-finplatform-simulated.json`, `platform/docker-compose.yml`, `platform/postgres/init/01-schemas.sql`, `platform/gateway/apisix.yaml`, `platform/observability/*`, `platform/local-simulators/seed.py`, `scripts/dev.sh`, `.github/workflows/ci.yml`, `.env.example`
 
 ### Completed (`P07`–`P10` — Integration Standards, Events, State Machines & Resilience)
@@ -81,23 +87,28 @@ The `P00` governance baseline and `P01` discovery baseline are complete under `d
 - [EVENT_CATALOGUE.md](docs/03-architecture/EVENT_CATALOGUE.md) — RabbitMQ 4.2 + transactional outbox/inbox event envelope & 10 core domain events
 - [FAILURE_AND_RESILIENCE_DESIGN.md](docs/03-architecture/FAILURE_AND_RESILIENCE_DESIGN.md) — 10-scenario failure-mode matrix + mandatory kill switches
 - [PROVIDER_ONBOARDING_LIFECYCLE.md](docs/04-integrations/PROVIDER_ONBOARDING_LIFECYCLE.md) — 4-axis provider state model (business, technical, production auth, env health)
-- [API_AND_ADAPTER_STANDARD.md](docs/04-integrations/API_AND_ADAPTER_STANDARD.md) — Multi-protocol support, SSRF/bulkhead/retry guardrails, canonical envelope fields
+- [API_CATALOGUE_STANDARD.md](docs/04-integrations/API_CATALOGUE_STANDARD.md) — 16 mandatory metadata elements per API operation
+- [ADAPTER_DEVELOPMENT_STANDARD.md](docs/04-integrations/ADAPTER_DEVELOPMENT_STANDARD.md) — 7 adapter guardrails (capability, isolation, SSRF, dual status, fixtures)
+- [CANONICAL_DATA_MODELS.md](docs/04-integrations/CANONICAL_DATA_MODELS.md) — Provenance header & 8 canonical models + 4 distinct repayment types
+- [API_AND_ADAPTER_STANDARD.md](docs/04-integrations/API_AND_ADAPTER_STANDARD.md) — Combined overview: multi-protocol, SSRF/bulkhead/retry safety, canonical envelope
 - [WEBHOOK_STANDARD.md](docs/04-integrations/WEBHOOK_STANDARD.md) — Signature verification, replay window, inbox dedup, out-of-order & DLQ redrive rules
-- [CATALOGUE_AND_CONTRACT_TESTING.md](docs/04-integrations/CATALOGUE_AND_CONTRACT_TESTING.md) — 3-tier catalogue sync (LKG preservation) & `G4` contract-test matrix
+- [CATALOGUE_SYNC_STANDARD.md](docs/04-integrations/CATALOGUE_SYNC_STANDARD.md) — 3-tier catalogue sync, LKG preservation, price diffs & freshness
+- [SANDBOX_AND_CONTRACT_TESTING.md](docs/04-integrations/SANDBOX_AND_CONTRACT_TESTING.md) — 6 mandatory `G4` contract/fault-injection test categories
+- [CATALOGUE_AND_CONTRACT_TESTING.md](docs/04-integrations/CATALOGUE_AND_CONTRACT_TESTING.md) — Combined overview: sync & `G4` test matrix
 - AsyncAPI contract: `contracts/asyncapi/platform-events-v1.yaml`
 
-### Planned Documentation & Live Phases (`P11`–`P25`)
+### Documentation Tree (`54/54` Master Plan §41 Complete)
 ```text
 /docs
   /00-governance   # P00 + THIRD_PARTY_LICENSE_REGISTER.md complete
-  /01-product      # P01 complete (all 6 docs present)
-  /02-regulatory   # P01 complete (legal sign-off pending G7 in P25)
-  /03-architecture # P05–P09 complete (all 7 docs present)
-  /04-integrations # P07–P10 complete (all 4 docs present)
-  /05-security     # P06 complete (all 4 docs present; pen-test pending P24)
-  /06-design       # P02–P04 docs & tokens complete (live Figma & final logo SVG pending OQ-001)
-  /07-delivery     # P05 guides/checklists complete (+ roadmap/test/runbooks in P24–P25)
-  /08-research     # P01 & P04 test plan complete (live findings pending)
+  /01-product      # P01 complete (6/6)
+  /02-regulatory   # P01 complete (3/3; legal sign-off pending G7 in P25)
+  /03-architecture # P05–P09 complete (9/9)
+  /04-integrations # P07–P10 complete (9/9 incl. combined overviews)
+  /05-security     # P06 complete (4/4; pen-test pending P24)
+  /06-design       # P02–P04 complete (11/11 + tokens.json; live Figma & logo SVG pending OQ-001)
+  /07-delivery     # P05 complete (6/6)
+  /08-research     # P01 & P04 complete (3/3; live usability runs pending)
 ```
 
 ---
@@ -118,7 +129,7 @@ The `P00` governance baseline and `P01` discovery baseline are complete under `d
 ### Toolchain Readiness
 | Component | Blueprint Target | Observed Local State | Status |
 |---|---|---|---|
-| **Java (`java`/`javac`)** | Java 25 LTS (Spring Boot 4.2.x baseline) | System `/usr/bin/java` & `/usr/bin/javac` report *Unable to locate a Java Runtime*; `JAVA_HOME` is unset; `/usr/libexec/java_home -V` finds none. Homebrew keg-only OpenJDKs exist: `openjdk` **26.0.2**, `openjdk@21` **21.0.12**, `openjdk@17` **17.0.20.1**. **Java 25 is not installed.** | `GAP` (`PDR-023`) |
+| **Java (`java`/`javac`)** | Java 25 LTS (Spring Boot 4.2.x baseline) | **OpenJDK `25.0.5.1` LTS installed** via Homebrew (`openjdk@25`, keg-only; export `JAVA_HOME`). System `/usr/bin/java` stub & `JAVA_HOME` still unset by default. Older kegs `26.0.2`, `21.0.12`, `17.0.20.1` also present. | `READY` (`export JAVA_HOME`) |
 | **Maven / Gradle** | Java build tools | Apache Maven **3.9.16** & Gradle **9.6.1** (Kotlin 2.3.21, Groovy 4.0.32) — both currently run on Homebrew OpenJDK **26.0.2**. | `READY` (verify JVM pin) |
 | **Flutter** | Stable channel (3.50 line) | **Flutter 3.50.1** (`channel stable`, rev `ae9b586f34`, 2026-11-18). Upgrade notice shown. `FLUTTER_ROOT` unset. | `READY` |
 | **Dart** | Bundled w/ Flutter | **Dart 3.14.0** (stable, `macos_arm64`, DevTools 2.61.0). | `READY` |
