@@ -2,7 +2,7 @@
 
 A **multi-institution financial-services technology platform** (India-first starting point) built around domain-driven microservices, a bidirectional partner/API integration platform, event-driven processing, and independent service data ownership.
 
-> **Current Phase:** `P01 — Market, user, provider and regulatory discovery` complete (`P00` verified & locked; ready for **`P02` Brand** and **`P05` Local Platform** in parallel)  
+> **Current Phase:** `P02 — Brand strategy` drafted (`IN_REVIEW` pending `OQ-001` name/territory pick); `P00` & `P01` complete and verified; **`P05` (Local Platform)** ready to start once `OQ-002`/`OQ-003` are decided  
 > **Operating Mode Baseline:** `SIMULATED` (zero-cash local development using synthetic data only — **no real PII, live funds, or product application code exists yet**)  
 > **Human Application Roles:** `CUSTOMER` and `SUPER_ADMIN` only (`PDR-004`). Partner/institutional API consumers use scoped machine identities.
 
@@ -33,27 +33,33 @@ The `P00` governance baseline and `P01` discovery baseline are complete under `d
 - [RELEASE_GATES.md](docs/00-governance/RELEASE_GATES.md) — 8 release gates (`G1`–`G8`), 20-point Definition of Done, 15 module handoff artefacts, 12 zero-tolerance financial invariants, anti-generic-AI design gate, and quality metrics framework
 
 ### Completed (`P01` — Market, User, Provider & Regulatory Discovery)
+- [PRODUCT_VISION_AND_BUSINESS_MODEL.md](docs/01-product/PRODUCT_VISION_AND_BUSINESS_MODEL.md) — Vision, 10 commercial licensing modules, contract-dependent revenue streams, and zero-cash vs. funded production economics
+- [COMPLETE_FEATURE_CATALOGUE.md](docs/01-product/COMPLETE_FEATURE_CATALOGUE.md) — Full agreed feature baseline (§3.1–§3.9) with activation labels preserved in master backlog (`PDR-016`)
 - [CUSTOMER_JOURNEYS.md](docs/01-product/CUSTOMER_JOURNEYS.md) — 7 customer research segments, 6 institutional buyer profiles, 8 end-to-end target journeys (happy + failure/`UNKNOWN` paths), and UX risks
 - [SUPER_ADMIN_WORKFLOWS.md](docs/01-product/SUPER_ADMIN_WORKFLOWS.md) — 7 internal/provider research personas (not app roles) and 7 operational workflows (`WF-ADM-01`–`07`)
 - [PROVIDER_ECOSYSTEM_REQUIREMENTS.md](docs/01-product/PROVIDER_ECOSYSTEM_REQUIREMENTS.md) — 18-category provider capability matrix (official API specs marked `UNKNOWN` until supplied), 11 bank API families, operation catalogue fields, and 7 reference local simulators
+- [WEBSITE_CONTENT_STRATEGY.md](docs/01-product/WEBSITE_CONTENT_STRATEGY.md) — Public site positioning, truthful-claims guardrails, 23 page types, and shell/a11y rules
 - [INDIA_REGULATORY_CAPABILITY_MATRIX.md](docs/02-regulatory/INDIA_REGULATORY_CAPABILITY_MATRIX.md) — All 15 India regulatory instruments mapped to features, architectural controls, mode gates, and legal-review flags (not legal advice)
 - [DATA_PRIVACY_RETENTION_AND_CONSENT.md](docs/02-regulatory/DATA_PRIVACY_RETENTION_AND_CONSENT.md) — Zero-real-PII rule, 5-tier data classification (`T1`–`T5`), DPDP Rules 2025 consent/DSR baseline, document & AI privacy rules
 - [PARTNER_APPROVAL_CHECKLISTS.md](docs/02-regulatory/PARTNER_APPROVAL_CHECKLISTS.md) — 12-stage provider onboarding & certification checklist linked to `G2`/`G4`/`G5`/`G6`/`G7`/`G8` + hard `PRODUCTION` disqualifiers
 - [RESEARCH_SOURCE_REGISTER.md](docs/08-research/RESEARCH_SOURCE_REGISTER.md) — Primary source register, media/validation limitations, India constraints, 5 problem statements, and pending field-validation plan
 - [COMPETITOR_TEARDOWNS.md](docs/08-research/COMPETITOR_TEARDOWNS.md) — Category teardown matrix, 10 derived design principles, originality boundaries, and pending screenshot board checklist
 
-### Planned Documentation Directories (`P02`–`P25`)
+### In Review (`P02` — Brand Strategy & Visual Identity)
+- [BRAND_STRATEGY.md](docs/06-design/BRAND_STRATEGY.md) — Brand brief, 3 visual territories + scorecard (recommends Territory B), colour/type/Devanagari evaluation, icon/illustration direction, and pending name/trademark/domain checklist (`OQ-001`)
+
+### Planned Documentation Directories (`P03`–`P25`)
 ```text
 /docs
   /00-governance   # P00 complete (+ THIRD_PARTY_LICENSE_REGISTER.md in P05/P20)
-  /01-product      # P01 core complete (+ VISION, FEATURE_CATALOGUE, WEBSITE_CONTENT_STRATEGY)
-  /02-regulatory   # P01 baseline complete (legal sign-off pending G7 in P25)
+  /01-product      # P01 complete (all 6 docs present)
+  /02-regulatory   # P01 complete (legal sign-off pending G7 in P25)
   /03-architecture # System context, DDD context map, microservices, data ownership, API/event/state/resilience
   /04-integrations # Provider onboarding, API catalogue, adapters, canonical models, webhooks, sync, contract tests
   /05-security     # Threat model, security baseline, secrets/keys, audit & dual control
-  /06-design       # Brand strategy/guidelines, tokens, IA, screen-state inventory, components, assets, a11y
+  /06-design       # P02 BRAND_STRATEGY.md in review (+ GUIDELINES, TOKENS, IA, COMPONENTS, ASSETS in P02–P04)
   /07-delivery     # Roadmap, acceptance criteria, readiness checklist, DoD, test strategy, runbooks
-  /08-research     # P01 baseline complete (+ USABILITY_TESTS.md in P04)
+  /08-research     # P01 complete (+ USABILITY_TESTS.md in P04)
 ```
 
 ---
