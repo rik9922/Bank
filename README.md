@@ -2,7 +2,7 @@
 
 A **multi-institution financial-services technology platform** (India-first starting point) built around domain-driven microservices, a bidirectional partner/API integration platform, event-driven processing, and independent service data ownership.
 
-> **Current Phase:** **`54/54` §41 docs** (`61/61` indexed) + **10 Java 25 cores (`37/37` tests)** + **`P20` Python `3.12` `document-ai` (`3/3` tests)** + **7 fault-injecting local HTTP simulators (`6/6` tests)** + **ALL 3 client apps (`0` vulns)** + **ALL 11 Docker services live** (`~1.06 GiB` RAM) + **22 DB-invariant tables (`14/14` negative SQL checks) & RabbitMQ 4.2 verified**.  
+> **Current Phase:** **`54/54` §41 docs** (`61/61` indexed) + **10 Java 25 cores (`37/37` tests)** + **`P20` Python `3.12` `document-ai` (`3/3` tests)** + **7 fault-injecting local HTTP simulators (`6/6` tests)** + **ALL 4 client apps (`0` vulns)** + **ALL 11 Docker services live** (`~1.06 GiB` RAM) + **22 DB-invariant tables (`14/14` negative SQL checks) & RabbitMQ 4.2 verified**.  
 > **Operating Mode Baseline:** `SIMULATED` (zero-cash local development using synthetic data only — **no real PII, live funds, or production partner credentials**)  
 > **Human Application Roles:** `CUSTOMER` and `SUPER_ADMIN` only (`PDR-004`). Partner/institutional API consumers use scoped machine identities.
 
@@ -15,7 +15,7 @@ A **multi-institution financial-services technology platform** (India-first star
 | **Customer Mobile App** | Flutter `3.50.1` + Dart `3.14.0` (`material_ui`) | Unified banking access, payments, cards, lending/EMI, bills, recharge, deposits, activity, consent, and support | Shell built & tested (`P11`, `4/4` pass); live API wiring next |
 | **Super Admin Web Console** | React `19` + TypeScript + Vite (`node@24`) | Control room, customer 360, tenant/institution setup, provider onboarding, API catalogue/mapping, catalogue sync, financial ops, reconciliation, risk/compliance, governance | Shell built & typechecked (`P21`, `0` vulns); live API wiring next |
 | **Public Marketing Website** | Next.js `16.5.3` (Turbopack) + TypeScript | Platform story, modular licensing, truthful security/architecture pages, demo/partner enquiry forms | Home + `/enquiry` built (`P22`, `0` vulns, `4/4` static pages) |
-| **Partner / Developer Portal** | React/Next.js + TypeScript | Separate institutional API product & sandbox portal (initially Super Admin-managed; no extra human role in main app) | Planned (`P23`) |
+| **Partner / Developer Portal** | React `19` + TypeScript + Vite (`node@24`) | Separate institutional API product & sandbox portal (machine clients only; no extra human role in main app) | Sandbox portal + HMAC tester built (`P23`, `0` vulns) |
 
 ---
 

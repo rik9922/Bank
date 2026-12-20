@@ -20,5 +20,5 @@
 | `P07`–`P10` | B | `COMPLETE` (standards, FSM, events, AsyncAPI) | **`partner-catalogue` (`3/3`) + `webhook-gateway` (`3/3`) + 7 fault-injecting HTTP simulators (`6/6`) passing; DB/HTTP wiring next** | Wire adapters to live simulators, Postgres & RabbitMQ |
 | `P11`–`P14` | C | Specs in `P01`/`P04`/`P08` | **`P11` Flutter (`4/4`), `P12` `accounts` (`3/3`), `P13` `payments` (`6/6`), `P14` `bills-recharge` (`3/3`) passing; DB/rail adapters next** | Android/iOS emulators pending `flutter doctor` (`DEP-003`) |
 | `P15`–`P21` | D | Specs in `P01`/`P04` | **`P15`/`P18` `risk-cards` (`2/2`), `P16` lending (`3/3`), `P17` `deposits-savings` (`3/3`), `P19` recon (`3/3`), `P20` `document-ai` (`3/3`), `P21` `super-admin` (`tsc`+`vite build`, `0` vulns)** | HTTP/DB/OCR-weights wiring next |
-| `P22`–`P24` | E | Web/portal IA complete | **`P22` `apps/public-website/` (Next.js `16.5.3` + TS, `0` vulns, `4/4` static pages)**; portal (`P23`) & full QA (`P24`) pending | Genuine demo screenshots post-wiring |
+| `P22`–`P24` | E | Web/portal IA complete | **`P22` `public-website` (Next.js `16.5.3`, `0` vulns) + `P23` `partner-portal-later` (`0` vulns, WebCrypto HMAC tester) built**; full QA/DR drills (`P24`) next | Genuine demo screenshots post-wiring |
 | `P25` | F | Approval checklists ready | `PENDING` partner & `G7`/`G8` | Paid/sponsored POC & funded prod infra |

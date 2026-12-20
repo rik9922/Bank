@@ -284,3 +284,20 @@ jobs:
         run: |
           npm ci
           npm run build
+
+  web-partner-portal:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Node 24 LTS
+        uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: apps/partner-portal-later/package-lock.json
+      - name: Typecheck & build partner/developer portal
+        working-directory: apps/partner-portal-later
+        run: |
+          npm ci
+          npm run build
