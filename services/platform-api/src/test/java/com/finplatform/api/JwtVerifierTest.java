@@ -14,6 +14,7 @@ import static org.junit.jupiter.api.Assertions.*;
 class JwtVerifierTest {
 
     private static final String ISS = "http://localhost:8081/realms/finplatform-simulated";
+    private static final String AUD = "finplatform-api";
     private static final Instant NOW = Instant.parse("2026-12-20T12:00:00Z");
 
     private static KeyPair genRsa() throws Exception {
@@ -37,10 +38,10 @@ class JwtVerifierTest {
         KeyPair kp = genRsa();
         String jwt = signJwt(
                 kp,
-                "{\"alg\":\"RS256\",\"typ\":\"JWT\"}",
-                "{\"iss\":\"" + ISS + "\",\"sub\":\"usr_admin_1\",\"tenant_id\":\"tenant_sim_demo_in\",\"role\":\"SUPER_ADMIN\",\"exp\":" + NOW.plusSeconds(300).getEpochSecond() + "}"
+                "{\"alg\":\"RS256\",\"typ\":\"JWT\",\"kid\":\"test-key-1\"}",
+                "{\"iss\":\"" + ISS + "\",\"aud\":\"" + AUD + "\",\"sub\":\"usr_admin_1\",\"tenant_id\":\"tenant_sim_demo_in\",\"role\":\"SUPER_ADMIN\",\"exp\":" + NOW.plusSeconds(300).getEpochSecond() + "}"
         );
-        JwtVerifier.JwtClaims claims = JwtVerifier.verify(jwt, kp.getPublic(), ISS, NOW);
+        JwtVerifier.JwtClaims claims = JwtVerifier.verify(jwt, kp.getPublic(), ISS, AUD, NOW);
         assertEquals("usr_admin_1", claims.subject());
         assertEquals("tenant_sim_demo_in", claims.tenantId());
         assertEquals("SUPER_ADMIN", claims.role());
@@ -49,28 +50,28 @@ class JwtVerifierTest {
     @Test
     void rejectsTamperedAlgNoneExpiredWrongIssuerAndExtraRole() throws Exception {
         KeyPair kp = genRsa();
-        String validPayload = "{\"iss\":\"" + ISS + "\",\"sub\":\"u1\",\"tenant_id\":\"t1\",\"role\":\"CUSTOMER\",\"exp\":" + NOW.plusSeconds(300).getEpochSecond() + "}";
-        String valid = signJwt(kp, "{\"alg\":\"RS256\",\"typ\":\"JWT\"}", validPayload);
+        String validPayload = "{\"iss\":\"" + ISS + "\",\"aud\":\"" + AUD + "\",\"sub\":\"u1\",\"tenant_id\":\"t1\",\"role\":\"CUSTOMER\",\"exp\":" + NOW.plusSeconds(300).getEpochSecond() + "}";
+        String valid = signJwt(kp, "{\"alg\":\"RS256\",\"typ\":\"JWT\",\"kid\":\"test-key-1\"}", validPayload);
 
         // Tampered payload
         String[] parts = valid.split("\\.");
         String forged = parts[0] + "." + Base64.getUrlEncoder().withoutPadding().encodeToString(validPayload.replace("CUSTOMER", "SUPER_ADMIN").getBytes(StandardCharsets.UTF_8)) + "." + parts[2];
-        assertThrows(SecurityException.class, () -> JwtVerifier.verify(forged, kp.getPublic(), ISS, NOW));
+        assertThrows(SecurityException.class, () -> JwtVerifier.verify(forged, kp.getPublic(), ISS, AUD, NOW));
 
         // alg=none
-        String algNone = signJwt(kp, "{\"alg\":\"none\",\"typ\":\"JWT\"}", validPayload);
-        assertThrows(SecurityException.class, () -> JwtVerifier.verify(algNone, kp.getPublic(), ISS, NOW));
+        String algNone = signJwt(kp, "{\"alg\":\"none\",\"typ\":\"JWT\",\"kid\":\"test-key-1\"}", validPayload);
+        assertThrows(SecurityException.class, () -> JwtVerifier.verify(algNone, kp.getPublic(), ISS, AUD, NOW));
 
         // Expired
-        String expired = signJwt(kp, "{\"alg\":\"RS256\"}", "{\"iss\":\"" + ISS + "\",\"sub\":\"u1\",\"tenant_id\":\"t1\",\"role\":\"CUSTOMER\",\"exp\":" + NOW.minusSeconds(10).getEpochSecond() + "}");
-        assertThrows(SecurityException.class, () -> JwtVerifier.verify(expired, kp.getPublic(), ISS, NOW));
+        String expired = signJwt(kp, "{\"alg\":\"RS256\",\"kid\":\"test-key-1\"}", "{\"iss\":\"" + ISS + "\",\"aud\":\"" + AUD + "\",\"sub\":\"u1\",\"tenant_id\":\"t1\",\"role\":\"CUSTOMER\",\"exp\":" + NOW.minusSeconds(10).getEpochSecond() + "}");
+        assertThrows(SecurityException.class, () -> JwtVerifier.verify(expired, kp.getPublic(), ISS, AUD, NOW));
 
         // Wrong issuer
-        String wrongIss = signJwt(kp, "{\"alg\":\"RS256\"}", "{\"iss\":\"https://evil.example\",\"sub\":\"u1\",\"tenant_id\":\"t1\",\"role\":\"CUSTOMER\",\"exp\":" + NOW.plusSeconds(300).getEpochSecond() + "}");
-        assertThrows(SecurityException.class, () -> JwtVerifier.verify(wrongIss, kp.getPublic(), ISS, NOW));
+        String wrongIss = signJwt(kp, "{\"alg\":\"RS256\",\"kid\":\"test-key-1\"}", "{\"iss\":\"https://evil.example\",\"aud\":\"" + AUD + "\",\"sub\":\"u1\",\"tenant_id\":\"t1\",\"role\":\"CUSTOMER\",\"exp\":" + NOW.plusSeconds(300).getEpochSecond() + "}");
+        assertThrows(SecurityException.class, () -> JwtVerifier.verify(wrongIss, kp.getPublic(), ISS, AUD, NOW));
 
         // Extra human role forbidden by PDR-004
-        String badRole = signJwt(kp, "{\"alg\":\"RS256\"}", "{\"iss\":\"" + ISS + "\",\"sub\":\"u1\",\"tenant_id\":\"t1\",\"role\":\"BANK_ADMIN\",\"exp\":" + NOW.plusSeconds(300).getEpochSecond() + "}");
-        assertThrows(SecurityException.class, () -> JwtVerifier.verify(badRole, kp.getPublic(), ISS, NOW));
+        String badRole = signJwt(kp, "{\"alg\":\"RS256\",\"kid\":\"test-key-1\"}", "{\"iss\":\"" + ISS + "\",\"aud\":\"" + AUD + "\",\"sub\":\"u1\",\"tenant_id\":\"t1\",\"role\":\"BANK_ADMIN\",\"exp\":" + NOW.plusSeconds(300).getEpochSecond() + "}");
+        assertThrows(SecurityException.class, () -> JwtVerifier.verify(badRole, kp.getPublic(), ISS, AUD, NOW));
     }
 }

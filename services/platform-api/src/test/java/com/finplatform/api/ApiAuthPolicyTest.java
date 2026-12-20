@@ -10,19 +10,20 @@ class ApiAuthPolicyTest {
 
     private static final Instant EXP = Instant.parse("2026-12-20T13:00:00Z");
     private static final String ISS = "http://localhost:8081/realms/finplatform-simulated";
+    private static final String AUD = "finplatform-api";
 
     @Test
     void enforcesSuperAdminOnlyWebhookList() {
-        var admin = new JwtVerifier.JwtClaims("admin_1", "t1", "SUPER_ADMIN", ISS, EXP);
-        var cust = new JwtVerifier.JwtClaims("cust_1", "t1", "CUSTOMER", ISS, EXP);
+        var admin = new JwtVerifier.JwtClaims("admin_1", "t1", "SUPER_ADMIN", ISS, AUD, EXP, null);
+        var cust = new JwtVerifier.JwtClaims("cust_1", "t1", "CUSTOMER", ISS, AUD, EXP, null);
         assertNull(ApiAuthPolicy.checkWebhookListAccess(admin));
         assertEquals("forbidden_role", ApiAuthPolicy.checkWebhookListAccess(cust));
     }
 
     @Test
     void enforcesTenantAndCustomerBolaIsolation() {
-        var custA = new JwtVerifier.JwtClaims("cust_a", "t1", "CUSTOMER", ISS, EXP);
-        var adminT1 = new JwtVerifier.JwtClaims("admin_1", "t1", "SUPER_ADMIN", ISS, EXP);
+        var custA = new JwtVerifier.JwtClaims("cust_a", "t1", "CUSTOMER", ISS, AUD, EXP, null);
+        var adminT1 = new JwtVerifier.JwtClaims("admin_1", "t1", "SUPER_ADMIN", ISS, AUD, EXP, null);
 
         assertNull(ApiAuthPolicy.checkPaymentAccess(custA, "t1", "cust_a"));
         assertEquals("customer_mismatch", ApiAuthPolicy.checkPaymentAccess(custA, "t1", "cust_b"));

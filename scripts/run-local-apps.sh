@@ -5,7 +5,7 @@ set -euo pipefail
 # Starts:
 #   - Fault-injecting 7-provider HTTP simulator  (http://127.0.0.1:8099)
 #   - Isolated P20 document-AI HTTP worker       (http://127.0.0.1:8095)
-#   - Java 25 PlatformApiServer                  (http://0.0.0.0:8088, proxied by APISIX :9080)
+#   - Java 25 PlatformApiServer                  (http://127.0.0.1:8088, proxied by APISIX :9080)
 #
 # Pass --smoke to boot, verify all health endpoints + APISIX proxy, then shut down cleanly.
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -56,7 +56,7 @@ trap cleanup EXIT INT TERM
 SIM_PID=$!
 "$PYTHON_BIN" services/document-ai/server.py --port 8095 >/dev/null 2>&1 &
 AI_PID=$!
-BIND_HOST=0.0.0.0 java -cp "$CP" com.finplatform.api.PlatformApiServer >/dev/null 2>&1 &
+BIND_HOST=127.0.0.1 java -cp "$CP" com.finplatform.api.PlatformApiServer >/dev/null 2>&1 &
 API_PID=$!
 
 for _ in $(seq 1 30); do

@@ -39,6 +39,7 @@ public final class PlatformApiServer {
     private final String webhookSecret;
     private final boolean strictJwt;
     private final String oidcIssuer;
+    private final String oidcAudience;
     private final String jwksUri;
     private volatile java.security.interfaces.RSAPublicKey cachedJwksKey;
     private volatile Instant jwksFetchedAt = Instant.EPOCH;
@@ -57,6 +58,7 @@ public final class PlatformApiServer {
         this.webhookSecret = env("SIM_WEBHOOK_SECRET", "sim_only_hmac_secret_v1");
         this.strictJwt = "STRICT_JWT".equalsIgnoreCase(env("AUTH_MODE", "LOCAL_SIMULATED"));
         this.oidcIssuer = env("OIDC_ISSUER", "http://localhost:8081/realms/finplatform-simulated");
+        this.oidcAudience = env("OIDC_AUDIENCE", "finplatform-api");
         this.jwksUri = env("OIDC_JWKS_URI", oidcIssuer + "/protocol/openid-connect/certs");
         this.httpClient = HttpClient.newBuilder()
                 .version(HttpClient.Version.HTTP_1_1)
@@ -76,13 +78,13 @@ public final class PlatformApiServer {
             if (cachedJwksKey == null) {
                 refreshJwksKey();
             }
-            return JwtVerifier.verify(token, cachedJwksKey, oidcIssuer, Instant.now());
+            return JwtVerifier.verify(token, cachedJwksKey, oidcIssuer, oidcAudience, Instant.now());
         } catch (SecurityException firstErr) {
             // Bounded refresh (max once per 30s) to support Keycloak RS256 key rotation safely.
             if (Duration.between(jwksFetchedAt, Instant.now()).compareTo(Duration.ofSeconds(30)) > 0) {
                 try {
                     refreshJwksKey();
-                    return JwtVerifier.verify(token, cachedJwksKey, oidcIssuer, Instant.now());
+                    return JwtVerifier.verify(token, cachedJwksKey, oidcIssuer, oidcAudience, Instant.now());
                 } catch (Exception retryErr) {
                     sendJson(ex, 401, "{\"error\":\"invalid_jwt\",\"detail\":\"" + SliceSupport.escapeJson(retryErr.getMessage()) + "\"}");
                     return null;
