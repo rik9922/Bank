@@ -2,7 +2,7 @@
 
 A **multi-institution financial-services technology platform** (India-first starting point) built around domain-driven microservices, a bidirectional partner/API integration platform, event-driven processing, and independent service data ownership.
 
-> **Current Phase:** **`54/54` §41 docs** (`61/61` indexed) + **5 Java 25 LTS cores (`23/23` JUnit tests)** + **`P11` `apps/customer-mobile/`** (`Flutter 3.50.1`, `0` issues, `4/4` tests) + **`P21` `apps/super-admin/`** (`React+TS+Vite`, `tsc`+`vite build` clean, `0` vulns). **Docker Desktop repair** (`brew reinstall --cask docker-desktop`) remains to boot DB/broker/Keycloak containers.  
+> **Current Phase:** **`54/54` §41 docs** (`61/61` indexed) + **5 Java 25 LTS cores (`23/23` JUnit tests)** + **`P11` `apps/customer-mobile/`** (`Flutter 3.50.1`, `0` issues, `4/4` tests) + **`P21` `apps/super-admin/`** (`React+TS+Vite`, `tsc`+`vite build` clean, `0` vulns) + **Live Docker `core` stack verified** (`postgres`/`pgvector 1.0.0`/29 schemas, `valkey`, `rabbitmq:4.2`, `keycloak:26.2` w/ imported realm, `mailpit`).  
 > **Operating Mode Baseline:** `SIMULATED` (zero-cash local development using synthetic data only — **no real PII, live funds, or product application code exists yet**)  
 > **Human Application Roles:** `CUSTOMER` and `SUPER_ADMIN` only (`PDR-004`). Partner/institutional API consumers use scoped machine identities.
 
@@ -134,10 +134,10 @@ The `P00` governance baseline and `P01` discovery baseline are complete under `d
 | **Flutter** | Stable channel (3.50 line) | **Flutter 3.50.1** (`channel stable`, rev `ae9b586f34`, 2026-11-18). Upgrade notice shown. `FLUTTER_ROOT` unset. | `READY` |
 | **Dart** | Bundled w/ Flutter | **Dart 3.14.0** (stable, `macos_arm64`, DevTools 2.61.0). | `READY` |
 | **iOS / Android SDK** | Mobile build toolchains | **Xcode 27.3** (`27C47`). Brew casks listed: `android-commandlinetools`, `android-platform-tools`, `android-studio`. `ANDROID_HOME` unset. **`flutter doctor` / Android licenses / emulators:** `NOT CHECKED`. | `NOT CHECKED` (`DEP-003`) |
-| **Docker & Compose** | Docker + Compose for local stack | `docker` CLI **NOT FOUND** on `PATH`; `/Applications/Docker.app/Contents/Resources/bin/docker` missing; daemon **NOT running** (`docker info` unavailable). `docker-desktop` appears in `brew list --cask` and `lazydocker` is installed. | `MISSING / BROKEN` (`PDR-024`) |
-| **RabbitMQ** | RabbitMQ 4.2 | `rabbitmqctl` and `rabbitmq-server` **NOT FOUND**; no Homebrew formula installed. | `MISSING / BROKEN` (plan via Compose) |
-| **PostgreSQL** | PostgreSQL 19 (validate extensions) | `psql` **17.10** on `PATH` (`postgresql@17`); `postgresql@18` (**18.6**) also installed. **PostgreSQL 19 not installed**; `pgvector` extension readiness `NOT CHECKED`. | `GAP` (`PDR-025`) |
-| **Cache (Valkey / Redis)** | Valkey (BSD-licensed) | `valkey-server` **NOT FOUND**; `redis-server` **8.10.0** installed. | `GAP` (`PDR-025`) |
+| **Docker & Compose** | Docker + Compose for local stack | **Docker `29.10.2`**, **Compose `v5.8.1`** running (`7.75 GiB` allocated). `core` profile **live & verified** (`postgres`/`pgvector 1.0.0`/29 schemas, `valkey` `PONG`, `rabbitmq:4.2` ping+mgmt `200`, `keycloak:26.2.5` realm imported, `mailpit` `200`). | `READY` (LIVE) |
+| **RabbitMQ** | RabbitMQ 4.2 | Running via Docker `rabbitmq:4.2-management-alpine` (`5672` / `15672` HTTP `200`, `Ping succeeded`). | `READY` (LIVE) |
+| **PostgreSQL** | PostgreSQL + `pgvector` | Running via Docker `pgvector/pgvector:pg17` (`vector 1.0.0`, **29 isolated schemas** verified). Host also has `17.10`/`18.6`. | `READY` (LIVE) |
+| **Cache (Valkey / Redis)** | Valkey (BSD-licensed) | Running via Docker `valkey/valkey:8-alpine` (`PONG`). Host also has `redis-server 8.10.0`. | `READY` (LIVE) |
 | **Node.js / npm** | LTS Node for React / Vite / Next.js | Default `/opt/homebrew/bin/node` (`26.7.0`) & `npm` **FAIL** (`dyld: Library not loaded: /opt/homebrew/opt/llhttp/lib/libllhttp.9.4.dylib`; Cellar has `llhttp/9.5.0`). `/opt/homebrew/opt/node@24/bin/node` **v24.20.0** works directly. | `MISSING / BROKEN` (default) / `READY` (`node@24`, `PDR-026`) |
 | **Python** | Python 3.x for FastAPI / AI workers | System `/usr/bin/python3` is **3.9.6**; Homebrew has `python@3.12` (**3.12.14**) and `python@3.14` (**3.14.7**). No venv/PaddleOCR packages checked. | `GAP` (`PDR-026`) |
 | **Ollama (local AI)** | Optional compact local inference | Client **0.32.15** installed; server not running. Installed model weights & commercial licences `NOT CHECKED`. | `NOT CHECKED` (`P20`) |

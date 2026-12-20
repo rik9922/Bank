@@ -15,8 +15,8 @@
 | `P02` | A | `COMPLETE` (Territory B locked `PDR-028`) | N/A | Final name/trademark check (`OQ-001`) |
 | `P03` | A | `COMPLETE` (`tokens.json` + 17 WCAG AA checks) | Code tokens pending `P11`/`P21` | Live Figma files pending |
 | `P04` | A | `COMPLETE` (IA + 239 screens + states) | N/A | Clickable Figma & usability runs pending |
-| `P05` | A | `COMPLETE` (Compose/SQL/CI/seed/docs) | **Java 25.0.5.1 installed**; Docker Desktop pending | `brew reinstall --cask docker-desktop` |
-| `P06` | B | `COMPLETE` (security docs, OpenAPI, realm) | **`identity-access` Java 25 domain/policy/audit core implemented & tested; HTTP/DB/Keycloak pending Docker** | Starts full container wiring after Docker Desktop repair |
+| `P05` | A | `COMPLETE` (Compose/SQL/CI/seed/docs) | **`COMPLETE` — Java 25.0.5.1 + Docker 29.10.2 `core` stack live & healthy (29 schemas, `pgvector 1.0.0`, RabbitMQ 4.2, Valkey, Keycloak, Mailpit)** | Optionally boot `gateway`/`storage`/`observability` profiles |
+| `P06` | B | `COMPLETE` (security docs, OpenAPI, realm) | **`identity-access` Java 25 core (`8/8`) + Keycloak `finplatform-simulated` realm live & auto-imported** | Spring Boot HTTP/DB adapter next |
 | `P07`–`P10` | B | `COMPLETE` (standards, FSM, events, AsyncAPI) | **`partner-catalogue` Java 25 core (`4-axis`, canonical mapper, LKG sync, `3/3` tests) passing; DB/HTTP/webhook pending Docker** | Compose runtime pending Docker Desktop repair |
 | `P11`–`P14` | C | Specs in `P01`/`P04`/`P08` | **`P11` Flutter shell (`4/4` tests) & `P13` Java 25 payments core (`6/6` tests) passing; DB/rail adapters pending Docker** | Android/iOS emulators pending `flutter doctor` (`DEP-003`) |
 | `P15`–`P21` | D | Specs in `P01`/`P04` | **`P16` lending/mandates (`3/3`), `P19` recon/subledger (`3/3`), & `P21` `apps/super-admin/` (`tsc`+`vite build` clean)** | `P15`/`P17`/`P18`/`P20` & Docker wiring pending |
