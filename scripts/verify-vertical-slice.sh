@@ -46,7 +46,7 @@ curl -sf -u "$RMQ_AUTH" -X POST -H 'content-type:application/json' -d '{"routing
 
 "$PYTHON_BIN" platform/local-simulators/simulator_server.py --port 8099 >/dev/null 2>&1 &
 SIM_PID=$!
-java -cp "$CP" com.finplatform.api.PlatformApiServer >/dev/null 2>&1 &
+BIND_HOST=0.0.0.0 java -cp "$CP" com.finplatform.api.PlatformApiServer >/dev/null 2>&1 &
 API_PID=$!
 
 # Wait for both servers
@@ -139,6 +139,12 @@ echo "Committed published outbox rows: $PUB_COUNT"
 CORS_CODE=$(curl -s -o /dev/null -w "%{http_code}" -X OPTIONS -H "Origin: http://localhost:5174" http://127.0.0.1:8088/api/v1/payments)
 [ "$CORS_CODE" = "204" ]
 echo "List APIs + outbox published_at_utc commit + CORS preflight (204): PASS"
+
+echo "=== 8. LIVE APACHE APISIX GATEWAY PROXY (:9080 -> :8088) ==="
+GW_HDR=$(curl -si http://127.0.0.1:9080/api/v1/health)
+echo "$GW_HDR" | grep -qi 'X-Gateway: apisix-local-simulated'
+echo "$GW_HDR" | grep -q '"db_tables":22'
+echo "APISIX /api/v1/health reverse proxy + rate-limit route: PASS"
 
 rm -f /tmp/p1.json /tmp/p2.json /tmp/p3.json
 echo "=== LIVE END-TO-END VERTICAL SLICE: PASS ==="

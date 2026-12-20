@@ -1,6 +1,6 @@
-# Apache APISIX Standalone Declarative Config (P05 Baseline — SIMULATED mode)
+# Apache APISIX Standalone Declarative Config (P05/P06 — SIMULATED mode)
 # Gateway is defence-in-depth only; every owning service MUST re-verify authz & tenant isolation (PDR-003).
-# Full routes & plugins are added in P06 (OIDC/JWT, tenant headers, rate limits).
+# Edge protections: bounded rate limiting (limit-req) + gateway provenance header.
 
 routes:
   - id: health-check
@@ -13,4 +13,41 @@ routes:
       mocking:
         response_status: 200
         response_example: '{"status":"ok","mode":"SIMULATED","component":"apisix-gateway"}'
+
+  - id: platform-api-v1
+    uri: /api/v1/*
+    upstream:
+      type: roundrobin
+      nodes:
+        "host.docker.internal:8088": 1
+      timeout:
+        connect: 3
+        send: 5
+        read: 5
+    plugins:
+      limit-req:
+        rate: 50
+        burst: 25
+        key_type: var
+        key: remote_addr
+        rejected_code: 429
+      response-rewrite:
+        headers:
+          set:
+            X-Gateway: apisix-local-simulated
+            X-Platform-Mode: SIMULATED
+
+  - id: simulators-health
+    uri: /_sim/health
+    upstream:
+      type: roundrobin
+      nodes:
+        "host.docker.internal:8099": 1
+    plugins:
+      limit-req:
+        rate: 20
+        burst: 10
+        key_type: var
+        key: remote_addr
+        rejected_code: 429
 #END

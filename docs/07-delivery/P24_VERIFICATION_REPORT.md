@@ -26,7 +26,7 @@
 | Live RabbitMQ `4.2` | Publish/consume HTTP API smoke | **PASS** | `finplatform.events` durable topic exchange routed & consumed payload matched |
 | Live HTTP Probes | `8` local stack endpoints | **8/8 `200`** | APISIX `:9080/healthz`, Keycloak OIDC `:8081`, Mailpit `:8025`, SeaweedFS `:8333`, Jaeger `:16686`, Prometheus `:9090`, Grafana `:3001`, RabbitMQ Mgmt `:15672` |
 | CI Definition | `.github/workflows/ci.yml` | **18 unique jobs** | Verified via Ruby `Psych` YAML parse |
-| Live Vertical Slice | [verify-vertical-slice.sh](../../scripts/verify-vertical-slice.sh) | **7/7 PASS** | `HTTP→PG:5433→RMQ4.2→Simulators`, `202 UNKNOWN`, HMAC `401`/dedup, `2` committed outbox rows, CORS `204` |
+| Live Vertical Slice | [verify-vertical-slice.sh](../../scripts/verify-vertical-slice.sh) | **8/8 PASS** | `APISIX:9080→HTTP:8088→PG:5433→RMQ4.2→Simulators`, `202 UNKNOWN`, HMAC `401`/dedup/OOO, `2` committed outbox rows, CORS `204` |
 | Keycloak OIDC Realm | [verify-oidc-realm.sh](../../scripts/verify-oidc-realm.sh) | **PASS** | `2` human roles, PKCE `S256`, ROPC disabled, refresh rotation on, live `RS256` JWKS |
 
 **Total automated tests passing:** **60/60** (`47` Java 25 + `3` Python `document-ai` + `6` Python simulators + `4` Flutter) + **14/14** negative SQL checks + **1** live DR restore drill + **7/7** live vertical slice checks + **OIDC/JWKS** verification.

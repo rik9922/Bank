@@ -551,9 +551,10 @@ public final class PlatformApiServer {
     }
 
     public static void main(String[] args) throws IOException {
+        String bindHost = env("BIND_HOST", "127.0.0.1");
         int port = Integer.parseInt(env("PORT", "8088"));
         PlatformApiServer app = new PlatformApiServer();
-        HttpServer server = HttpServer.create(new InetSocketAddress("127.0.0.1", port), 0);
+        HttpServer server = HttpServer.create(new InetSocketAddress(bindHost, port), 0);
         server.setExecutor(Executors.newVirtualThreadPerTaskExecutor());
         server.createContext("/api/v1/health", app::handleHealth);
         server.createContext("/api/v1/sim/accounts", app::handleSimAccounts);
@@ -561,6 +562,6 @@ public final class PlatformApiServer {
         server.createContext("/api/v1/webhooks/sim-upi-psp", app::handleWebhook);
         server.createContext("/api/v1/webhooks/deliveries", app::handleWebhookDeliveries);
         server.start();
-        System.out.println("PlatformApiServer (SIMULATED) listening on http://127.0.0.1:" + port);
+        System.out.println("PlatformApiServer (SIMULATED) listening on http://" + bindHost + ":" + port);
     }
 }
