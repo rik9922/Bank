@@ -7,9 +7,10 @@ Assistive Python `3.12` module enforcing `PDR-014` / `EXR-008`:
 - **Always** sets `autonomous_decision_permitted = False`
 - Falls back to `FALLBACK_MANUAL_QUEUE` cleanly when OCR/model runtime is unavailable
 
-*(FastAPI HTTP wrapper & licence-verified PaddleOCR weights connect in live worker rollout — `OQ-008`.)*
+*(Zero-dependency stdlib HTTP worker `server.py` included; licence-verified PaddleOCR weights connect in live worker rollout — `OQ-008`.)*
 
-## Test Locally
+## Run & Test Locally
 ```bash
+/opt/homebrew/opt/python@3.12/bin/python3.12 services/document-ai/server.py --port 8095
 /opt/homebrew/opt/python@3.12/bin/python3.12 -m unittest discover -s services/document-ai -v
 ```
