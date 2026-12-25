@@ -82,6 +82,30 @@ class PartnerAndCatalogueTest {
         assertTrue(sync.isStale());
         assertEquals("P299", sync.publishedPlans().getFirst().providerPlanId());
 
+        // ALL-INVALID feed must NOT wipe LKG (INT-CSS-001, AUD-015)
+        CatalogueSyncService.SyncOutcome allInvalid = sync.sync(List.of(
+                new CatalogueSyncService.PlanEntry("sim-telco", "INV1", "OP_A", "DL", 0, 28, "v1", now),
+                new CatalogueSyncService.PlanEntry("sim-telco", "INV2", "OP_A", "DL", 100, 0, "v1", now)
+        ), false);
+        assertEquals("FAILED", allInvalid.status());
+        assertTrue(allInvalid.preservedLastKnownGood());
+        assertEquals(2, allInvalid.quarantinedPlanIds().size());
+        assertEquals(1, sync.publishedPlans().size());
+        assertEquals("P299", sync.publishedPlans().getFirst().providerPlanId());
+        assertTrue(sync.isStale());
+
+        // Duplicate plan IDs must NOT silently overwrite (INT-CSS-002, AUD-015)
+        CatalogueSyncService.SyncOutcome dupes = sync.sync(List.of(
+                new CatalogueSyncService.PlanEntry("sim-telco", "P299", "OP_A", "DL", 29900, 28, "v1", now),
+                new CatalogueSyncService.PlanEntry("sim-telco", "P299", "OP_A", "DL", 59900, 28, "v1", now) // duplicate
+        ), false);
+        assertEquals("PARTIAL", dupes.status());
+        assertTrue(dupes.preservedLastKnownGood());
+        assertEquals(1, dupes.duplicatePlanIds().size());
+        assertEquals("P299", dupes.duplicatePlanIds().getFirst());
+        assertTrue(sync.isStale());
+        assertEquals(1, sync.publishedPlans().size());
+
         // Price change detected explicitly
         CatalogueSyncService.SyncOutcome updated = sync.sync(List.of(
                 new CatalogueSyncService.PlanEntry("sim-telco", "P299", "OP_A", "DL", 34900, 28, "v2", now)
